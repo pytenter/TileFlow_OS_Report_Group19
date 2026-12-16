@@ -1,0 +1,94 @@
+% Page dimensions, fonts and shared styles
+\usepackage[left=29mm,right=29mm,top=29mm,bottom=30mm,headheight=16pt,headsep=8mm,footskip=13mm]{geometry}
+\usepackage{fontspec}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{array,booktabs,caption,fancyvrb,fancyhdr}
+\usepackage[hidelinks,bookmarksnumbered,unicode]{hyperref}
+\hypersetup{pdftitle={\projectTitle\space -- \reportType},
+  pdfauthor={Group \groupID},pdfsubject={\courseName}}
+
+% Full TeX Live / Overleaf, followed by local font alternatives.
+\IfFontExistsTF{texgyretermes-regular.otf}{
+  \setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,
+    ItalicFont=*-italic,BoldFont=*-bold,BoldItalicFont=*-bolditalic]
+}{
+  \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\renewcommand{\rmdefault}{lmr}}
+}
+\IfFontExistsTF{FandolSong-Regular.otf}{\newfontfamily\cnfont{FandolSong-Regular.otf}}{
+  \IfFontExistsTF{Songti SC}{\newfontfamily\cnfont{Songti SC}}{
+    \IfFontExistsTF{SimSun}{\newfontfamily\cnfont{SimSun}}{
+      \newfontfamily\cnfont{Noto Serif CJK SC}
+    }
+  }
+}
+\definecolor{Ink}{HTML}{173658}
+\definecolor{Muted}{HTML}{455D73}
+\definecolor{Wash}{HTML}{EAF0F6}
+\definecolor{Rule}{HTML}{A3B6C8}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{8pt}
+\clubpenalty=10000
+\widowpenalty=10000
+\setlength{\emergencystretch}{2em}
+\linespread{1.26}
+\raggedbottom
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\bfseries\color{Ink}\projectTitle}
+\fancyhead[R]{\sffamily\small\color{Muted}\nouppercase{\leftmark}}
+% Number only the report body. The last page is resolved on the second run.
+\fancyfoot[L]{\sffamily\small\color{Muted}\courseName\enspace\textperiodcentered\enspace Group \groupID}
+\fancyfoot[R]{\sffamily\small\color{Ink}\textbf{\thepage}\enspace\textcolor{Muted}{/\enspace\pageref*{body-end}}}
+\renewcommand{\footrulewidth}{0.45pt}
+\renewcommand{\footrule}{\color{Rule}\hrule width\headwidth height\footrulewidth}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+\renewcommand{\headrule}{\color{Rule}\hrule width\headwidth height 0.45pt}
+\makeatletter
+\renewcommand{\@seccntformat}[1]{\csname the#1\endcsname\hspace{0.68em}}
+\renewcommand\section{\@startsection{section}{1}{0pt}{-1pt}{7pt}
+  {\normalfont\LARGE\bfseries\color{Ink}\raggedright}}
+\renewcommand\subsection{\@startsection{subsection}{2}{0pt}{-10pt}{8pt}
+  {\normalfont\Large\bfseries\color{Ink}\raggedright}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{0pt}{-6pt}{2pt}
+  {\normalfont\large\bfseries\color{Ink}\raggedright}}
+\makeatother
+
+% Keep each screenshot beside its explanation.
+\captionsetup{hypcap=false,font={small,it},labelfont={bf,up,color=Ink},labelsep=period,skip=5pt}
+\captionsetup[table]{position=top,justification=raggedright,singlelinecheck=false,
+   font={small,up},labelfont={bf,color=Ink},skip=6pt}
+\newcommand{\reportfigure}[3]{%
+  \par\addvspace{3pt}\noindent\begin{minipage}{\linewidth}
+    \centering
+    \includegraphics[width=#1,keepaspectratio]{#2}%
+    \captionof{figure}{#3}%
+  \end{minipage}\par\addvspace{3pt}
+}
+\DefineVerbatimEnvironment{Code}{Verbatim}{fontsize=\small,frame=leftline,
+  rulecolor=\color{Rule},framerule=1.5pt,framesep=8pt,xleftmargin=11pt,
+  baselinestretch=1.05}
+
+% Table widths are fractions of the available space excluding column padding.
+\newlength{\TableSpace}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1\TableSpace}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1\TableSpace}}
+\newenvironment{ReportTable}[3]{%
+  \par\addvspace{3pt}\noindent\begin{minipage}{\linewidth}
+  \captionof{table}{#1}
+  \linespread{1.0}\fontsize{10.95}{13.6}\selectfont
+  \setlength{\tabcolsep}{5pt}
+  \setlength{\aboverulesep}{0pt}
+  \setlength{\belowrulesep}{0pt}
+  \setlength{\heavyrulewidth}{0.6pt}
+  \setlength{\lightrulewidth}{0.28pt}
+  \setlength{\TableSpace}{\dimexpr\linewidth-#2\tabcolsep\relax}
+  \renewcommand{\arraystretch}{1.42}
+  \arrayrulecolor{Rule}
+  \begin{tabular}{#3}\toprule\rowcolor{Wash}
+}{%
+  \noalign{\vskip 2.5pt}\bottomrule\end{tabular}
+  \end{minipage}\par\addvspace{3pt}
+}
+\newcommand{\rowdivider}{\noalign{\vskip 2.5pt}\arrayrulecolor{Rule!55}\midrule\arrayrulecolor{Rule}\noalign{\vskip 2.5pt}}
+\newcommand{\thcell}[1]{\textcolor{Ink}{\textbf{#1}}}

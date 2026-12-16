@@ -1,0 +1,55 @@
+% School cover
+\pagenumbering{roman}
+\thispagestyle{empty}
+\pdfbookmark[1]{\reportType}{cover}
+\begingroup
+\centering
+\vspace*{7mm}
+\raisebox{-0.5\height}{\includegraphics[width=27mm]{figures/scut-seal.jpeg}}
+\hspace{4mm}
+\raisebox{-0.5\height}{\includegraphics[width=91mm]{figures/scut-wordmark.jpeg}}\par
+\vspace{20mm}
+{\fontsize{29}{36}\selectfont\bfseries \reportType\par}
+\vspace{9mm}
+{\fontsize{24}{30}\selectfont\bfseries\color{Ink}\projectTitle\par}
+\vfill
+{\large
+\renewcommand{\arraystretch}{1.95}
+\begin{tabular}{@{}l@{\hspace{4mm}}>{\centering\arraybackslash}p{99mm}@{}}
+Group ID: & \groupID\\ \cline{2-2}
+Name: & {\cnfont\groupMembers}\\ \cline{2-2}
+Course: & \courseName\\ \cline{2-2}
+Course ID: & \courseID\\ \cline{2-2}
+Teacher: & {\cnfont\teacherName}\\ \cline{2-2}
+\end{tabular}\par}
+\vfill
+{\large\bfseries\reportDate\par}
+\vspace*{6mm}
+\endgroup
+\clearpage
+
+% Signature and assessment fields are intentionally blank.
+\pagenumbering{Roman}
+\thispagestyle{empty}
+\pdfbookmark[1]{教师评语}{assessment}
+\begingroup
+\centering
+\cnfont\large
+\setlength{\tabcolsep}{0pt}
+\setlength{\arrayrulewidth}{0.65pt}
+\newcommand{\fieldname}[2]{\parbox[c][#1][c]{15mm}{\centering #2}}
+\begin{tabular}{|c|c|}
+\hline
+\fieldname{143mm}{教\\师\\评\\语} &
+\parbox[c][143mm][b]{134mm}{\raggedleft
+  教师签名：\hspace*{42mm}\par
+  日期：\hspace*{42mm}\par\vspace{5mm}}\\
+\hline
+\fieldname{50mm}{成\\绩\\评\\定} & \\
+\hline
+\fieldname{26mm}{备\\注} & \\
+\hline
+\end{tabular}\par
+\endgroup
+\clearpage
+\pagenumbering{arabic}

@@ -1,0 +1,420 @@
+% !TeX root = ../main.tex
+
+\clearpage
+
+\section{Implementation Details}
+
+\subsection{Client and server architecture}
+
+A browser uploads a PNG or JPEG using a multipart HTTP request with the operation and priority.
+The Linux server authenticates the caller, validates the request and returns a job number.
+Closing a tab leaves execution under server control.
+
+\reportfigure{133mm}{figures/01-architecture.png}
+  {Browser, server, worker and storage interfaces from defense slide 2.}
+
+\textbf{Two roles across three accounts.} Alice and Bob can submit normal or urgent work,
+inspect their own tiles, download results and remove finished jobs they own. The administrator
+sees both queues, all jobs, process IDs and dispatch events. Only the administrator can change
+policy or stop a busy worker. The server checks ownership again on file requests.
+
+\textbf{Session boundaries.} Each tab stores its expiring credential in session storage. A
+duplicated tab can obtain a separate session. In demonstration mode a presence list groups open
+tabs by device and expires inactive entries after about 75 seconds. The server also supports
+password login and optional shortcuts.
+
+\textbf{Deployment.} The C++ service listens on loopback. Caddy can expose the client interface
+and forward control requests to a separate Python service. This service can report progress
+even while the C++ process restarts.
+
+\clearpage
+
+\subsection{Job admission and state ownership}
+
+We first check the file signature and a 24 MiB upload limit. The decoder admits up to
+16,777,216 pixels. Under the scheduler mutex the server checks the eight-job active limit and
+estimates the blocks and inodes still needed by existing work and the new job. This prevents
+two concurrent submissions from spending the same admission allowance.
+
+\begin{ReportTable}{Records used to track jobs and worker assignments}%
+  {6}{L{0.232}L{0.389}L{0.379}}
+  \thcell{Record} & \thcell{Key fields} & \thcell{Purpose} \\
+  \midrule\noalign{\vskip 2.5pt}
+  Job & ID, owner, operation, priority, dimensions, status & Holds the source and the count of saved tiles \\
+  \rowdivider
+  Tile & Index, rectangle, status, PID, attempts & Identifies one fixed output region \\
+  \rowdivider
+  Queue item & Job ID, tile index, insertion order & Orders pending work within each priority \\
+  \rowdivider
+  Assignment & Queue item and attempt ID & Binds one dispatch to its expected reply \\
+  \rowdivider
+  Worker slot & PID, socket, assignment, failure reason & Tracks one process and at most one active tile \\
+\end{ReportTable}
+
+\textbf{Publication order.} The coordinator creates the job directory, writes the original
+upload and allocates an active marker. It publishes the manifest last. Only then does it add
+the job to memory and enqueue its tiles. A failed submission cleans up partially created
+objects where possible.
+
+\textbf{Concurrent requests.} A scheduler mutex protects job numbers, attempts, queues and
+counters. A separate lock serializes access to the image file system. Work on pixels runs in
+other processes. For an already completed job the verification routine checks access under the
+scheduler lock, then reads immutable files through the disk interface.
+
+\clearpage
+
+\subsection{Partitioning and boundary pixels}
+
+A tile is a rectangle with an origin and an actual size. For an image of width W, height H and
+tile edge S, the number of tiles is ceil(W/S) × ceil(H/S). The split routine walks rows from
+top to bottom and columns from left to right. It clips the last row and column to the original
+image.
+
+\begin{ReportTable}{Tile grids and boundary dimensions}%
+  {8}{L{0.290}R{0.220}R{0.225}R{0.265}}
+  \thcell{Input in pixels} & \thcell{Tile edge} & \thcell{Grid} & \thcell{Last tile} \\
+  \midrule\noalign{\vskip 2.5pt}
+  1536 × 1152 & 128 & 12 × 9 & 128 × 128 \\
+  \rowdivider
+  768 × 576 & 128 & 6 × 5 & 128 × 64 \\
+  \rowdivider
+  1025 × 769 & 256 & 5 × 4 & 1 × 1 \\
+\end{ReportTable}
+
+\textbf{Point operations.} OpenCV decodes a three-channel image in BGR order. Grayscale uses a
+luminance conversion and expands the result to three channels for the common transport format.
+Inversion complements each channel. Neither operation needs adjacent source pixels.
+
+\textbf{Neighborhood operations.} A 5 × 5 Gaussian blur needs a two-pixel border around every
+output rectangle. For example, the pixel at column 127 needs source columns 128 and 129 from
+the next tile. An interior 128 × 128 tile therefore receives a 132 × 132 patch. At a true image
+edge the patch stops at the image boundary and OpenCV uses reflected samples.
+
+The worker filters the patch and returns only the core. Input patches may overlap, but their
+output rectangles are disjoint. The server can paste the results in any completion order. It
+saves the original rectangles so that a restart with a different tile size still uses the
+original partition.
+
+The 1 × 1 corner of the 1025 × 769 image is a useful boundary test. Assuming a full square
+there would overrun both dimensions. The last tile still needs its neighbors when the operation
+is blur.
+
+\clearpage
+
+\subsection{Worker processes and communication}
+
+The coordinator creates one connected pair of Unix stream sockets per worker. It launches the
+same executable with posix\_spawn in worker mode and maps the child endpoint to descriptor 3.
+The parent retains the other endpoint and closes its copy of the child side. Each child limits
+OpenCV to one computation thread.
+
+\begin{ReportTable}{Messages exchanged between the coordinator and workers}%
+  {4}{L{0.210}L{0.790}}
+  \thcell{Message} & \thcell{Contents and validation} \\
+  \midrule\noalign{\vskip 2.5pt}
+  Header & A direction-specific marker and payload length frame the stream. Send and receive loops handle short transfers. \\
+  \rowdivider
+  Work & Attempt ID, patch size, core offset and dimensions, operation, delay and three-channel source bytes \\
+  \rowdivider
+  Result & Attempt ID, status, dimensions and output bytes, or a bounded error message \\
+\end{ReportTable}
+
+A stream can deliver a message in fragments. A worker waits for the full input before
+computing. The parent polls the sockets together and validates a complete reply against the
+assignment in that slot. A wrong attempt number cannot advance a job. A wrong size or byte
+count cannot become a saved tile.
+
+\subsubsection*{Dispatch and completion}
+
+\begin{Code}
+choose an idle slot and a queued tile
+assign a fresh attempt ID and record its PID
+persist the job manifest before sending the patch
+on a complete matching reply with valid dimensions
+    save the encoded tile in the image file system
+    mark this attempt done and count the tile once
+    if every tile is saved, assemble and save final.png
+\end{Code}
+
+Persisting a dispatch before sending it gives restart code a record of work that may be
+missing. The extra write increases dispatch cost. We measure that cost as part of the service
+in the scheduling experiment.
+
+\clearpage
+
+\subsection{Choosing the next tile}
+
+The scheduler gathers one candidate per job with queued work. It uses the earliest queued item
+to break cost ties. Once it selects a job, it removes that job’s first waiting tile. Linux
+independently decides when each runnable process gets CPU time.
+
+\begin{ReportTable}{Dispatch rules for the six scheduling policies}%
+  {4}{L{0.217}L{0.783}}
+  \thcell{Policy} & \thcell{Decision at an idle worker} \\
+  \midrule\noalign{\vskip 2.5pt}
+  Priority & Select the oldest urgent item if one exists. Otherwise use the normal queue in arrival order. \\
+  \rowdivider
+  FIFO & Compare global insertion order across both queues. Ignore the priority label. \\
+  \rowdivider
+  SJF & Select the job with the smallest estimated total cost and keep selecting it while it has waiting tiles. \\
+  \rowdivider
+  SRTF & Recompute the estimated cost of uncommitted tiles at each dispatch, including work in flight. \\
+  \rowdivider
+  RR & Rotate among ready jobs after each tile. A turn has no fixed duration in milliseconds. \\
+  \rowdivider
+  MLFQ & Begin at level 0. Allow 1, 2 and 4 dispatches at levels 0, 1 and 2. Exhausting the allotment moves a job down or rotates it at the lowest level. \\
+\end{ReportTable}
+
+\textbf{Cost model.} The estimate multiplies the number of pixels by 1 for grayscale or
+inversion and by 25 for blur. The latter reflects the filter footprint. It does not predict
+elapsed time or model encoding, communication and storage costs.
+
+\textbf{Fairness.} A ready job that waits through 16 other dispatches triggers a global boost
+in MLFQ. The administrator can switch policy at runtime. This resets the selector’s bookkeeping
+and leaves existing assignments alone. Restart restores the launch policy. The course
+demonstration uses Priority.
+
+\clearpage
+
+\subsection{Worker failure and single commitment}
+
+A busy worker may exit after a stop request from the administrator or a signal from a Linux
+terminal. The stop handler checks the active slot again when it accepts the request. The worker
+may have changed tasks while the confirmation dialog was open.
+
+\textbf{One race matters.} A child can finish writing a reply to its socket and then exit
+before the parent reaps it. The coordinator checks for a readable final message before
+collecting the child. A valid reply may therefore finish a tile even when its worker is already
+exiting.
+
+\begin{ReportTable}{Coordinator actions after a worker exits}%
+  {4}{L{0.290}L{0.710}}
+  \thcell{State observed} & \thcell{Coordinator action} \\
+  \midrule\noalign{\vskip 2.5pt}
+  Reply committed & Clear the assignment. Reaping an idle slot leaves the completed tile intact. \\
+  \rowdivider
+  Unfinished exit & Use waitpid with WNOHANG, record the exit cause and end time, and fail that attempt. \\
+  \rowdivider
+  Job still active & Requeue the same tile at its original priority with a new insertion order. Keep every saved tile. \\
+  \rowdivider
+  Vacant slot & Close the old descriptor, clear the slot and start a replacement. Any free worker may take the retry. \\
+  \rowdivider
+  Write failure & Record failure, remove queued work for this job and withhold the result. A failed disk write needs separate handling. \\
+\end{ReportTable}
+
+The file path identifies a logical tile. The attempt number identifies a particular execution
+of it. We match the reply to the slot, save the tile, then update the counter. When the last
+tile commits, the coordinator decodes the saved PNGs, pastes them at their original coordinates
+and saves final.png. Only a successful final write changes the job to done.
+
+The main control loop polls the worker descriptors, checks for exits and fills vacant slots
+before scheduling more work. A slot whose replacement fails to start can be retried on the next
+pass. Other slots remain available.
+
+\clearpage
+
+\subsection{File system layout and allocation}
+
+Linux sees one fixed-capacity image. Inside it, our Disk implementation resolves named paths,
+creates nested directories, reads and replaces files and reclaims space. A file lock prevents
+competing writers from opening the same active image. The default image is 1 GiB, with about
+992 MiB available for the data region.
+
+\begin{ReportTable}{Layout of the disk image}%
+  {4}{L{0.254}L{0.746}}
+  \thcell{Region} & \thcell{Contents and use} \\
+  \midrule\noalign{\vskip 2.5pt}
+  Superblock & Signature, version, capacity, block size, counts and offsets for the inode table, bitmap and data region \\
+  \rowdivider
+  Inode table & 128 bytes per record, including file kind, byte length, 12 direct pointers and two indirect roots \\
+  \rowdivider
+  Free map & A bit identifies whether a block is allocated. Transactions collect changes before publishing them. \\
+  \rowdivider
+  Data region & 4 KiB blocks for file bytes, directory records and indirect pointer tables \\
+\end{ReportTable}
+
+A directory maps component names to inode numbers. Resolving /jobs/7/tiles/0.png starts at
+inode 0 and follows one directory entry per component. A file’s first 48 KiB fit under the 12
+direct pointers. A 4 KiB index block holds 1,024 four-byte block numbers. Larger files progress
+to a two-level index.
+
+\begin{Code}
+/jobs/7/source       original upload
+/jobs/7/meta.json    dimensions, tiles and attempts
+/jobs/7/active       marker while the job is active
+/jobs/7/tiles/0.png  committed output for tile zero
+/jobs/7/final.png    assembled result
+\end{Code}
+
+Job deletion reclaims directory entries, file blocks, index blocks and inodes. The server
+checks the selected owners and terminal states before removing the directory trees. It protects
+active jobs and leaves existing offline snapshots intact.
+
+In our separate 16 MiB storage test the superblock was at block 0. The inode table began at 1,
+the bitmap at 129 and the data region at 130. Those offsets depend on capacity.
+
+\clearpage
+
+\subsection{Durable replacement and crash recovery}
+
+An in-place overwrite can destroy the previous version before its replacement is complete. Our
+write path reserves new blocks for the payload while the old addresses remain valid. This
+requires free space for both versions during replacement.
+
+\subsubsection*{Committing a file}
+
+\begin{Code}
+reserve free blocks and write the replacement data
+sync the image before publishing the new addresses
+log changed inodes, directory blocks, indexes and bits
+sync the journal, append its commit marker and sync
+sync the parent directory and replay the metadata
+sync the image and remove the journal
+\end{Code}
+
+The companion file ends in .tileflow-journal. Its header identifies the image and describes the
+record size and checksum. On reopening the image, the file system distinguishes an unfinished
+transaction from a committed record ready for replay. An inconsistent identity or checksum
+stops recovery. The journal protects an update. Older complete images are kept separately as
+backups.
+
+\subsubsection*{Recovering a job}
+
+The coordinator scans /jobs and restores each manifest. A saved tile PNG takes precedence over
+an attempt still marked running. A matching file means that the tile committed before the next
+manifest checkpoint. Without that file the server closes the interrupted attempt and queues the
+missing tile. Its observed end time is an upper bound recorded at restart.
+
+If every tile exists but the final file is missing, an active job can proceed directly to
+assembly. A saved final file establishes completion. The active marker also helps identify an
+earlier failure if the disk ran out of space before the last error could be recorded.
+
+\clearpage
+
+\subsection{Recovery beyond a single worker}
+
+A worker sets a parent-death signal with prctl and checks the identity of the peer that created
+its socket. If the coordinator dies, this reduces the risk of orphaned workers continuing under
+an obsolete assignment. The old in-memory queue disappears. The next coordinator rebuilds work
+from the image.
+
+\textbf{Independent control.} A separate Python service manages a fixed systemd unit and
+exposes restricted operations over a local Unix socket. Caddy routes the browser’s control
+requests. An administrator can start a controlled crash and see the old and new process trees.
+A separate notification credential lets other users follow the interruption without obtaining
+administrative rights.
+
+\textbf{Backups.} The controller stops the service to obtain exclusive access, creates a
+consistent copy and records its SHA-256 digest. A read-only inspection lists the jobs and
+previews up to four original images without starting them. Administrators can name and delete
+snapshots. The service supports up to eight backups.
+
+\textbf{Restoration.} The confirmation view compares the selected image with the current job
+set and separates removed, recovered, changed and retained jobs. Restoration first backs up the
+current state, validates a staged replacement and swaps it into place. A health check confirms
+that the service responds again. Remaining image work can continue after that check.
+
+A single worker exit leaves the other clients connected. A restart or a full backup can briefly
+interrupt everyone. A rollback can also reverse another user’s work. We use isolated images for
+these experiments and keep image copies separate from the running data directory.
+
+\clearpage
+
+\subsection{Storage locality and virtual memory}
+
+\textbf{File block cache.} A hash table maps a block number to a node in a doubly linked list.
+A hit moves the node to the front. A miss reads the block, evicts the tail if necessary and
+inserts the new entry. Allocation and release invalidate stale entries. Lookup and list
+movement take constant time on average.
+
+The server defaults to 64 slots. The lab creates single-block files on a temporary image and
+performs actual reads with two independently chosen capacities from 0 to 32. It checks the
+bytes and captures the cache before and after each read. Zero disables caching. These counters
+measure requests to the image layer. Linux may satisfy those requests from its own page cache.
+
+\textbf{Page replacement.} A separate C++ model takes 1–64 references to pages 0–999. Each side
+begins with 1–8 empty frames. A miss in a free frame counts as a fault without eviction. A
+write marks the page dirty. Evicting a dirty page counts one writeback.
+
+\begin{ReportTable}{Page replacement rules}%
+  {4}{L{0.196}L{0.804}}
+  \thcell{Rule} & \thcell{Victim selection} \\
+  \midrule\noalign{\vskip 2.5pt}
+  FIFO & Remove the oldest arrival. Hits preserve insertion order. \\
+  \rowdivider
+  LRU & Choose the least recent access. Update its time on a hit. \\
+  \rowdivider
+  CLOCK & Clear each set reference bit while advancing the hand. Replace the first page with a clear bit and advance again. \\
+  \rowdivider
+  OPT & Look ahead for the page whose next use is farthest away. Break ties among never-used-again pages by frame index. \\
+\end{ReportTable}
+
+The model computes the step history and all 32 policy and capacity combinations with the same
+transition function. OPT supplies a lower bound on faults for a known trace. Actual Linux page
+fault counters are observed separately.
+
+\clearpage
+
+\subsection{Threads and shared resources}
+
+\textbf{Bounded buffer.} Producer and consumer threads share five slots, a count and two
+indices. After each insertion or removal, the corresponding index advances modulo five. The
+count distinguishes empty and full states when both indices match. A mutex protects each
+update.
+
+A producer waits on not\_full when all five slots are occupied. A consumer waits on not\_empty
+when the count is zero. Waiting releases the mutex. The thread reacquires it and checks the
+condition before touching a slot. Each successful transfer signals the opposite side. The
+display records the Linux thread ID, item number and slot.
+
+\textbf{Detection and recovery.} In the resource lab each resource has one instance and a
+thread waits for one resource at a time. A solid arrow leads from an owned resource to its
+holder. A dashed arrow leads from a requester to a resource. Following requests to owners
+exposes a cycle. Delays make events readable and do not determine whether a deadlock exists.
+
+The thread with the largest ID in the cycle withdraws its request and releases its resource.
+The other threads finish. The selected thread then acquires both required resources together
+and retries. In the three-thread case T3 rolls back and the completion order is T2, T1, T3.
+
+\textbf{Avoidance.} The banker first grants a request in a copy of the ownership table. It
+finds a thread whose remaining needs can be satisfied, simulates its completion and releases
+its holdings. The grant becomes real only if this process can finish every remaining thread. An
+unsafe trial means completion cannot be guaranteed under the stated maximum claims.
+
+\clearpage
+
+\subsection{Observing the running system}
+
+The dashboard starts with a full snapshot. Each later request includes the service epoch and
+the last event sequence number. The server returns new visible events, active jobs and changed
+records. It retains 4,096 events. A new epoch, a deletion or a gap can trigger a full refresh.
+While tasks are active a foreground tab normally polls about every 400 ms. Idle and hidden tabs
+poll less frequently.
+
+\textbf{Image and trace.} Canvas draws actual processed pixels at saved coordinates. An overlay
+distinguishes queued, active, completed and retried regions. The user can compare against the
+source, inspect history and return to live tracking. Previews may use JPEG. Verification and
+download use the saved PNG.
+
+Each process lane shows attempt intervals. Selecting a failed interval reveals the
+corresponding tile and its next attempt. Dispatch records include the queue lengths and policy
+decision. Export produces Chrome Trace Event JSON for inspection in Perfetto. The interval
+includes transport and waiting, so it cannot establish continuous CPU use.
+
+\begin{ReportTable}{Resource measurements and their sources}%
+  {4}{L{0.261}L{0.739}}
+  \thcell{Measurement} & \thcell{Source and interpretation} \\
+  \midrule\noalign{\vskip 2.5pt}
+  Host CPU & Differences in /proc/stat counters. All cores together represent 100 percent. \\
+  \rowdivider
+  Process CPU & User and kernel ticks from /proc/PID/stat over elapsed time. One core represents 100 percent. \\
+  \rowdivider
+  Memory & MemTotal minus MemAvailable for the host. Resident pages times system page size for a process. \\
+  \rowdivider
+  Faults & Cumulative minor and major faults per PID. Major faults required I/O. The paging lab has separate counters. \\
+  \rowdivider
+  Storage & statvfs measures the host partition. The course image uses its own block bitmap. \\
+\end{ReportTable}
+
+The process view retains 30 recent samples. The backend shares samples for at least one second.
+New processes need two samples before a CPU percentage can be calculated.

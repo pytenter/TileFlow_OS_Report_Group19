@@ -1,0 +1,36 @@
+% !TeX root = ../main.tex
+
+\section{Introduction}
+
+TileFlow OS distributes image operations across Linux processes and recovers work when a
+process exits. In our three-job test, two worker failures interrupted two different tiles. The
+server accepted 41 distinct tile results. All three output images matched their serial
+references pixel for pixel.
+
+We built the server, scheduler, worker pool and image file system in C++17. A browser shows the
+pixels already saved and the history of each attempt. The key distinction is between trying a
+tile and committing its result. More than one attempt may run, but a tile contributes to the
+finished image only once.
+
+\subsection{Project scope and contributions}
+
+Our core workload covers grayscale conversion, inversion and Gaussian blur. We also implemented
+a block cache, a policy benchmark, crash resumption and disk snapshots. Separate labs explore
+memory replacement, synchronization and deadlock.
+
+\begin{ReportTable}{Team responsibilities and contribution shares}%
+  {6}{L{0.266}L{0.585}R{0.149}}
+  \thcell{Member} & \thcell{Primary responsibility} & \thcell{Share} \\
+  \midrule\noalign{\vskip 2.5pt}
+  Hanlin Chen & Technical lead, worker IPC, scheduling, integration and paging & 25\% \\
+  \rowdivider
+  Ziyi Pan & Web dashboard, experiment controls, visualization and concurrency labs & 25\% \\
+  \rowdivider
+  Zichao Yang & Inode storage, caching, persistence, backup and recovery checks & 25\% \\
+  \rowdivider
+  Weijun Ye & Image processing, serial verification, acceptance records and demonstration & 25\% \\
+\end{ReportTable}
+
+We shared requirements analysis, design review, testing and documentation. Each member reviewed
+the interface between their module and the rest of the system. The tests in this report use
+revision 897cc99.

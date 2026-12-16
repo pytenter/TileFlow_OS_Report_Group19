@@ -1,0 +1,443 @@
+% !TeX root = ../main.tex
+
+\clearpage
+
+\linespread{1.18}\selectfont
+\section{Result Presentation}
+
+\subsection{Test design and evidence}
+
+We built Git revision 897cc99 in Release mode on a shared x86-64 host with an Intel Core
+i9-14900K and 32 logical CPUs. The environment was Ubuntu 20.04.6 LTS, Linux
+5.15.0-139-generic, G++ 9.4.0, CMake 3.16.3, OpenCV 4.2.0 and Python 3.8.10. The tests started
+private loopback servers with disposable disk images.
+
+\begin{ReportTable}{Test configurations and verification goals}%
+  {6}{L{0.239}L{0.415}L{0.346}}
+  \thcell{Evidence} & \thcell{Configuration} & \thcell{Question} \\
+  \midrule\noalign{\vskip 2.5pt}
+  Defense video & Two user roles, classroom samples, 128-pixel tiles & Can people see competing jobs and retries? \\
+  \rowdivider
+  Integration & Four workers, 256-pixel tiles, 600 ms delay & Can we interrupt a known busy slot and verify output? \\
+  \rowdivider
+  Benchmark & Four workers, 256-pixel tiles, zero delay & How does policy change waiting and completion? \\
+  \rowdivider
+  Storage tests & Separate ordinary temporary images, including 8 MiB disks & Which files survive failures and restarts? \\
+\end{ReportTable}
+
+All five CTest suites passed. They cover disk transactions, image operations, policy selection,
+the control helper and paging. Sixteen selected standalone test scripts also passed across the
+runs and retries detailed in the evidence package. We kept the earlier failures and the
+conditions for rerunning them.
+
+Figures from the defense illustrate what users saw. The JSON files cited below describe
+separate tests on the submitted revision. A PID, tile number or elapsed time belongs only to
+its own run. Page and frame counts from the teaching labs have no direct effect on the
+scheduler.
+
+The state transfer test also compared an idle delta with a full response. The same serializer
+produced 898 bytes for the delta and 6,971 for the full record. The browser must still request
+a complete view if its event history falls behind.
+
+\clearpage
+
+\subsection{A user follows a concurrent job}
+
+\reportfigure{139mm}{figures/02-accounts.png}
+  {Alice, Bob and the administrator in the first defense video at 13.6 s.}
+
+An urgent arrival changes later dispatches across accounts. A normal tile already running can
+still finish. Its owner follows progress while the administrator sees both queues.
+
+\reportfigure{138mm}{figures/03-progress.png}
+  {The ordinary sample reaches 108 of 108 tiles at 55.4 s.}
+
+The account test made direct requests as Bob for Alice’s result and tile. The server returned
+HTTP 404. An unauthenticated state query returned 401. These checks exercise the service even
+if a caller bypasses browser controls.
+
+\clearpage
+
+\subsection{Reading a priority decision}
+
+\reportfigure{146mm}{figures/04-dispatch.png}
+  {Queue snapshot and process lanes used on defense slides 4 and 5.}
+
+The urgent job arrived at 22:58:35.716. PID 3821401 received job 2, tile 0 at 22:58:35.857. The
+141 ms difference measures waiting for dispatch. Nine urgent and 59 normal tiles were ready
+immediately before the choice. The other lanes continued their existing work. A fifth
+historical lane belongs to a replacement process.
+
+Later, attempt 9 on job 2, tile 4 failed after 62 ms. PID 3830123 handled attempt 14. Both
+attempts refer to one urgent tile, which contributed one successful commit. This is the trace
+shown at the defense.
+
+\subsubsection*{Independent check on the submitted revision}
+
+In acceptance.json, event 11 recorded Bob’s high-priority grayscale job. The next dispatch was
+event 13. One urgent tile and 36 normal tiles were waiting, and PID 2569389 took job 3, tile 0.
+We measured 331 ms between submission and dispatch in this separate, deliberately delayed run.
+
+The essential evidence is the choice made while both queues had work. An earlier finish alone
+could be explained by a smaller image. The single-tile urgent job also makes it possible to see
+normal and urgent work overlap across workers.
+
+\clearpage
+
+\subsection{Reconstructing both worker failures}
+
+In the integration run Alice submitted a 1025 × 769 blur and Bob submitted an inversion of the
+same image. Both jobs had 20 tiles. Bob then submitted a 129 × 97 grayscale image. We captured
+four distinct busy worker PIDs and observed jobs overlap. The following sequence numbers come
+from acceptance.json.
+
+\begin{ReportTable}{Worker failure and retry events}%
+  {6}{L{0.280}L{0.360}L{0.360}}
+  \thcell{Event} & \thcell{Administrator stop} & \thcell{External SIGKILL} \\
+  \midrule\noalign{\vskip 2.5pt}
+  Job and tile & Job 1, tile 6 & Job 1, tile 7 \\
+  \rowdivider
+  Failed attempt & 8 on PID 2569392 & 9 on PID 2569473 \\
+  \rowdivider
+  Exit and requeue & 20 then 21 & 24 then 25 \\
+  \rowdivider
+  Next dispatch & 92, attempt 42 & 94, attempt 43 \\
+  \rowdivider
+  New worker & PID 2569474 & PID 2569389 \\
+  \rowdivider
+  Saved result & Event 98 & Event 99 \\
+\end{ReportTable}
+
+Both tiles returned at their original normal priority. The delays before events 92 and 94
+reflect their positions behind other waiting work. A replacement process can receive a
+different tile. The retry is identified by job and tile, regardless of PID.
+
+\begin{ReportTable}{Parallel output compared with the serial reference}%
+  {10}{L{0.254}L{0.181}R{0.135}R{0.220}R{0.210}}
+  \thcell{Operation} & \thcell{Owner} & \thcell{Tiles} & \thcell{Different\newline pixels} & \thcell{Maximum\newline channel error} \\
+  \midrule\noalign{\vskip 2.5pt}
+  Blur & Alice & 20 & 0 & 0 \\
+  \rowdivider
+  Inversion & Bob & 20 & 0 & 0 \\
+  \rowdivider
+  Grayscale & Bob & 1 & 0 & 0 \\
+\end{ReportTable}
+
+The log contains 41 distinct committed tiles across three jobs. Each contributed once. We
+reopened the image after a graceful restart and checked the saved outputs again. The serial
+comparison uses the decoded PNG dimensions and channel values.
+
+The exit at event 20 opened a slot for PID 2569473 at event 22. That replacement was itself
+interrupted at event 24. Events 92 and 94 show that the original work still finished on
+different workers.
+
+\clearpage
+
+\subsection{Testing the boundary rule}
+
+\reportfigure{111mm}{figures/05-seam-errors.png}
+  {Error map for the unpadded blur in the defense, slide 13.}
+
+The comparison counts one differing pixel if any channel differs. We reconstructed a second
+result without neighboring pixels, using the original rectangles. Errors line up along internal
+borders. The comparison uses full resolution even where the displayed heatmap has been reduced.
+
+\begin{ReportTable}{Pixel errors with and without a tile border}%
+  {8}{L{0.326}R{0.208}R{0.258}R{0.208}}
+  \thcell{Test image} & \thcell{Pixels} & \thcell{Errors without\newline border} & \thcell{Errors with\newline border} \\
+  \midrule\noalign{\vskip 2.5pt}
+  Sunset example & 788,225 & 6,233 & 0 \\
+  \rowdivider
+  Crossed edges & 72,357 & 2,136 & 0 \\
+  \rowdivider
+  Wide strip & 267,520 & 304 & 0 \\
+  \rowdivider
+  Tall strip & 176,320 & 304 & 0 \\
+  \rowdivider
+  Uniform image & 19,199 & 0 & 0 \\
+\end{ReportTable}
+
+On the sunset example the largest channel error fell from 40 to zero. A uniform image alone
+would have missed the defect. As a negative control we replaced a saved result with a different
+image. The verifier flagged all 19,199 pixels in that case.
+
+\clearpage
+
+\subsection{Following an inode to its data}
+
+\reportfigure{146mm}{figures/06-inode.png}
+  {The final file of job 1 in a fresh run of the disk inspector.}
+
+The file occupies 2,419,349 bytes. Dividing by 4,096 and rounding up gives 591 data blocks.
+Twelve pointers fit directly in inode 115. The other 579 pointers fit in one single-indirect
+block. The image therefore consumes 592 blocks for its data and addressing, excluding the
+directory entry and inode table.
+
+\reportfigure{146mm}{figures/07-bitmap.png}
+  {The full bitmap and the local window containing block 8956.}
+
+Four early data addresses were 8956, 8957, 8962 and 8963. The gaps illustrate why a file must
+follow its index. In the selected window, 123 of 128 blocks were occupied and nine belonged to
+this image. Globally, 1,350 of 253,943 blocks were in use, about 0.53 percent. A dense local
+region does not imply that the whole volume is nearly full.
+
+The fourth defense video shows another file, job 79 with inode 4893. An image tile is a unit of
+computation. Its encoded size determines how many storage blocks are required.
+
+\clearpage
+
+\subsection{Surviving a coordinator crash}
+
+\reportfigure{136mm}{figures/08-restart.png}
+  {The restart notice in the second defense video at 24.7 s.}
+
+The recording reports 33 saved tiles across 138 tiles in two jobs. The remaining 105 include
+three interrupted assignments. When the view narrows to job 85, ten of its 30 tiles were
+retained and 20 needed work. Adding the interrupted count to the missing count would overstate
+the work.
+
+\subsubsection*{An independent SIGKILL test}
+
+\begin{ReportTable}{Recovery after a coordinator crash}%
+  {4}{L{0.345}L{0.655}}
+  \thcell{Observation} & \thcell{Result in recovery.json} \\
+  \midrule\noalign{\vskip 2.5pt}
+  Before failure & Tiles 0 through 3 committed. Attempts on tiles 4 through 7 were in progress. \\
+  \rowdivider
+  After restart & The server retained four results and dispatched tiles 4 through 19. It left every saved tile intact. \\
+  \rowdivider
+  Final check & All 788,225 pixels matched the serial blur. No retained tile was recomputed. \\
+\end{ReportTable}
+
+We separately reconstructed the interval between saving a tile and updating its manifest. On
+restart the result file established completion and the scheduler issued zero redundant
+dispatches. The automated crash test took a second run to catch the required overlap between
+committed and in-flight work.
+
+\clearpage
+
+\subsection{Disk exhaustion and restoration}
+
+The server warns at 80 percent usage and pauses new submissions at 95 percent. To test failures
+after admission we used a separate 8 MiB image and filled space offline. Both runs preserved
+the SHA-256 of an earlier completed file.
+
+\begin{ReportTable}{Job state after the disk fills up}%
+  {6}{L{0.278}L{0.227}L{0.495}}
+  \thcell{Failure point} & \thcell{Saved tiles} & \thcell{State after reopening} \\
+  \midrule\noalign{\vskip 2.5pt}
+  Tile write & 8 of 16 & Failed, no result download \\
+  \rowdivider
+  Final write & 12 of 12 & Failed, no result download \\
+\end{ReportTable}
+
+The last row demonstrates why final assembly has its own commit condition. The server cannot
+publish the image simply because the tile counter reached its target.
+
+\reportfigure{129mm}{figures/09-restore.png}
+  {Restore preview at 13.9 s in the third defense video.}
+
+The recording retained 62 jobs in its comparison. In a separate offline test, the 16 MiB
+source, backup and restored images had the same SHA-256 digest. We reopened /jobs/1, matched
+its PNG hash and verified zero differing pixels against serial output. A live-image copy and an
+existing destination were both rejected. Full hashes appear in storage.json.
+
+\clearpage
+
+\subsection{Comparing six scheduling policies}
+
+Each run submitted three jobs in order. A 3073 × 2049 normal blur contributed 117 tiles, a 513
+× 385 normal inversion six, and a 2049 × 1537 urgent blur 63. We used the same input seeds,
+four workers and 256-pixel tiles. Each policy ran three times with the presentation delay
+disabled. The order of policies changed between rounds.
+
+\begin{ReportTable}{Median scheduling times in milliseconds}%
+  {14}{L{0.174}R{0.133}R{0.138}R{0.135}R{0.145}R{0.138}R{0.137}}
+  \thcell{Policy} & \thcell{Urgent\newline wait} & \thcell{Urgent\newline total} & \thcell{Large\newline normal} & \thcell{Small\newline normal} & \thcell{Mean} & \thcell{Batch} \\
+  \midrule\noalign{\vskip 2.5pt}
+  Priority & 5 & 199 & 590 & 594 & 460.3 & 600 \\
+  \rowdivider
+  FIFO & 377 & 569 & 421 & 424 & 473.3 & 619 \\
+  \rowdivider
+  SJF & 364 & 558 & 431 & 415 & 465.3 & 623 \\
+  \rowdivider
+  SRTF & 5 & 198 & 609 & 17 & 272.0 & 609 \\
+  \rowdivider
+  RR & 3 & 305 & 598 & 25 & 309.3 & 598 \\
+  \rowdivider
+  MLFQ & 3 & 294 & 587 & 19 & 299.7 & 587 \\
+\end{ReportTable}
+
+All entries are medians in milliseconds. Wait ends at the first dispatch. Each job total runs
+from submission to completion. Mean is the median of the three trial averages. Batch measures
+the first submission to the last completion.
+
+Priority reduced median urgent waiting by 372 ms relative to FIFO. The large normal job took
+169 ms longer and the small one took 170 ms longer. SJF kept the first selected job. SRTF
+reconsidered the small inversion at the next dispatch and achieved the lowest mean turnaround
+in this workload.
+
+The accepted 18 runs committed 3,348 tiles. We excluded an earlier batch when both queues were
+no longer populated at the required observation. We reran all policies on tmpfs without
+progress output. These timings describe a shared host with memory-backed images. They cannot
+predict physical disk throughput.
+
+\clearpage
+
+\subsection{When a single cache slot matters}
+
+\reportfigure{146mm}{figures/10-lru.png}
+  {Two cold caches read the same 116 blocks in the LRU experiment.}
+
+The first workload repeats a six-block hot set and then touches eleven other blocks. Its 17
+distinct blocks fit in the larger cache. At read 30 the smaller cache has evicted block 0. The
+observed hit rate rises from 41.4 to 85.3 percent. Misses fall from 68 to 17, saving 51 reads
+at this layer.
+
+\begin{ReportTable}{LRU cache hits by workload and capacity}%
+  {10}{L{0.319}R{0.179}R{0.147}R{0.174}R{0.181}}
+  \thcell{Scenario} & \thcell{Slots} & \thcell{Reads} & \thcell{Left hits} & \thcell{Right hits} \\
+  \midrule\noalign{\vskip 2.5pt}
+  Working set & 16 / 17 & 116 & 48 & 99 \\
+  \rowdivider
+  Zoom and return & 16 / 24 & 122 & 30 & 60 \\
+  \rowdivider
+  Album navigation & 20 / 32 & 141 & 57 & 93 \\
+  \rowdivider
+  Image switching & 24 / 32 & 144 & 48 & 112 \\
+  \rowdivider
+  Cyclic scan & 24 / 32 & 128 & 0 & 96 \\
+\end{ReportTable}
+
+The scan loops over 32 blocks four times. At 24 slots, each block is evicted before its next
+use. At 32 slots only the first pass misses. We checked eight workloads against an independent
+reuse-distance calculation and compared command-line and HTTP statistics. A hit requires fewer
+distinct intervening blocks than the cache capacity.
+
+\clearpage
+
+\subsection{More frames can produce more faults}
+
+\reportfigure{146mm}{figures/11-page-faults.png}
+  {FIFO finishes with nine faults at three frames and ten at four.}
+
+The reference string is 1 2 3 4 1 2 5 1 2 3 4 5. Four frames first help at step 5. After step
+7, three frames contain 5, 1 and 2. Four frames contain 2, 3, 4 and 5. The next two references
+hit in the smaller configuration but fault in the larger one. At the final access only the
+smaller FIFO still contains page 5.
+
+\reportfigure{146mm}{figures/12-frame-count.png}
+  {Fault counts over the same trace for one to eight frames.}
+
+Increasing capacity from three to four raised CLOCK faults from 9 to 10 on this trace. LRU fell
+from 10 to 8 and OPT from 7 to 6. The test suite compared OPT against exhaustive victim choices
+on short traces.
+
+The replay can jump to the first hit difference or dirty eviction. At two frames, writing page
+0 and then reading 1, 0 and 2 gives three faults under FIFO and LRU. FIFO writes back dirty
+page 0. LRU retains it and discards clean page 1. Equal fault counts can hide different write
+costs.
+
+\clearpage
+
+\subsection{A deadlock and a safe alternative}
+
+\reportfigure{146mm}{figures/13-deadlock.png}
+  {The three owners form a circular wait in the resource experiment.}
+
+T1 holds A and requests B. T2 holds B and requests C. T3 holds C and requests A. Releasing C
+during T3’s rollback lets T2 finish and release B. T1 can then finish before T3 retries. In the
+two-thread variant T2 rolls back first.
+
+\reportfigure{146mm}{figures/14-banker.png}
+  {The banker defers T3 while C is still free.}
+
+With the same maximum demands, suppose T1 has A and T2 has B. Granting C to T3 leaves each
+thread one resource short and none free. The trial fails. Granting C to T2 instead admits the
+safe sequence T2, T1, T3. The implementation checks the trial in a copy, leaving the real
+ownership table unchanged on refusal.
+
+\clearpage
+
+\subsection{Blocking and waking a producer}
+
+\reportfigure{146mm}{figures/15-producer.png}
+  {P1 is waiting for space with products 01 through 05 queued.}
+
+\reportfigure{146mm}{figures/16-consumer.png}
+  {C1 has taken product 01 and the first slot can be reused.}
+
+The next write puts 06 into slot one. The consumer must still take 02 next. The two indices
+explain how the queue can preserve FIFO order even when a new product appears to the left of an
+older one. With a faster consumer, the first wait occurs on an empty queue instead.
+
+In the concurrent case each of two producers inserts six products. Two consumers each remove
+six. The test checks that all 12 IDs leave in insertion order. A second administrator can watch
+the same live run. Seeking through a local replay leaves the server threads running. These
+products and resources are independent of the image workers.
+
+\clearpage
+
+\subsection{Limits and conclusions}
+
+\textbf{What the measurements establish.} The worker and restart tests link queue decisions to
+saved images. Two failed attempts produced two replacement attempts and one saved result for
+each affected tile. The disk exhaustion tests identify a separate failure boundary after all
+tiles have been saved. A file becomes downloadable only once assembly and final storage
+succeed.
+
+\textbf{What remains uncertain.} Timing varies with host load, compression and storage. The
+three repetitions per policy describe one workload. A smaller tile offers more opportunities to
+change the next assignment but increases messaging and checkpoint frequency. The coordinator
+serializes parts of the write path, which can limit scaling. A long stream of urgent jobs can
+delay normal work under strict priority.
+
+\textbf{Operational limits.} The tests cover process termination and restart with a recoverable
+image. They do not establish tolerance to hardware loss or arbitrary corruption. Restoring a
+full image affects every account. Open role selection is intended for supervised demonstrations
+with public sample images.
+
+\textbf{Scope of the labs.} Page replacement simulates a chosen trace. Process faults come from
+Linux. Deadlock detection covers the lab’s single-instance resources. The application timeline
+cannot resolve a kernel context switch. Knowing which layer generated a measurement is
+essential when interpreting it.
+
+\textbf{Next experiment.} Repeat the six policies over several image mixes and tile sizes on
+dedicated persistent storage. Record CPU time, queue wait and commit latency separately. This
+would help distinguish a scheduling improvement from a change in image compression or storage
+cost.
+
+The same filter code runs in serial and tiled modes. Agreement checks partitioning, transport
+and assembly. A common error in the filter itself could affect both paths, which is why we also
+use analytic inputs and an altered-output control.
+
+\clearpage
+
+\subsection{Sources and reproducibility}
+
+\textbf{Course specification.} South China University of Technology, Operating Systems Course
+Project Guide, Fall 2026, sections 2–7, English and Chinese editions. The supplied Course
+Design Report template determines the cover, assessment page and four chapter headings.
+
+\textbf{Implementation.} Group 19, TileFlow OS, GitHub revision 897cc99. The source is
+available at
+\href{https://github.com/genius-horse/tileflow-os}{github.com/genius-horse/tileflow-os}. The
+source archive includes the CMake build, the coordinator in src/service.cpp, the worker
+protocol in src/worker.cpp and the storage implementation in src/disk.cpp. The selector is in
+include/\allowbreak{}tileflow/\allowbreak{}scheduling.hpp.
+
+\textbf{Algorithms.} A. S. Tanenbaum and H. Bos, Modern Operating Systems, fourth edition,
+Pearson, chapters 2–6. The project applies scheduling to image tiles, uses the page replacement
+rules in section 3.4 and models resource allocation with single-instance resources.
+
+\textbf{Components.} OpenCV 4.2.0 supplies image codecs, color conversion and Gaussian
+filtering. The source archive retains the MIT license texts for cpp-httplib 0.67.0 and
+nlohmann/json 3.12.0. Linux provides POSIX processes, Unix sockets, file operations and process
+statistics. The optional controller uses Python, systemd and Caddy. Perfetto can read the
+exported event trace.
+
+\textbf{Evidence.} Figures 1–4 and 8–9 use the Group 19 defense slides and their embedded
+recordings. Figure 5 is the blur heatmap from slide 13. The disk and lab captures show a
+separate run of the submitted build. The test package contains the event logs, image
+comparisons, recovery records, per-trial CSV files and commands used for the independent
+checks. Timing results and demonstration screenshots refer to their respective runs.
