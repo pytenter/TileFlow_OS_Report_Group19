@@ -319,6 +319,220 @@ def deadlock():
         if t!='T3':arrow([(x+69,384),(x+153,384)],G[0])
     done()
 
+
+# Chapter 3. These diagrams explain how to run the demonstrations.
+def build_checks():
+    start('09-build',522,'From the Linux source tree to a tested executable')
+    for x,p,title,body,detail in (
+            (3,B,'1   Prepare','Linux and C++17','OpenCV + Python 3'),
+            (298,P,'2   Configure','CMake 3.16 or newer','Release build'),
+            (593,G,'3   Compile','Two build jobs','build/tileflow')):
+        band(x,3,264,128,p,title,'dark' if p==P else 'light')
+        mid(x+132,72,body,20,INK,True)
+        chip(x+14,86,236,34,p,detail,18)
+    for x in (267,562):arrow([(x,80),(x+30,80)],S[0])
+    arrow([(725,131),(725,151),(430,151),(430,174)],G[0])
+    band(3,175,854,134,P,'4   Run CTest')
+    txt(836,201,'Working directory: build/',18,P[0],True,'r')
+    for i,(line1,line2) in enumerate([('Disk','transactions'),('Image','operations'),('Scheduling','policies'),('Control','helper'),('Page','replacement')]):
+        x=18+166*i
+        box(x,225,158,68,W,P[1],7,1.6)
+        mid(x+79,252,line1,20,P[0],True)
+        mid(x+79,278,line2,19)
+    path([(430,309),(430,333)],P[0],2.5)
+    circle(430,333,4,P[0])
+    for x,p in [(209,Y),(651,G)]:
+        arrow([(430,333),(x,333),(x,354)],p[0])
+    band(3,355,412,160,Y,'A test fails')
+    txt(20,421,'Read the failing test output.',20,INK,True)
+    txt(20,451,'Correct the cause and rebuild if needed.',19,limit=378)
+    chip(20,466,378,38,Y,'Run CTest again',19)
+    band(445,355,412,160,G,'All five pass')
+    icon(477,427,'ok',G[0])
+    txt(505,433,'Continue in the source directory.',19,INK,True,limit=337)
+    chip(462,466,378,38,G,'Launch the service in Section 3.2',19)
+    done()
+
+def launch_paths():
+    start('10-launch',399,'Disk selection and client connections')
+    band(3,3,236,157,B,'Disk path')
+    icon(35,74,'disk',B[0]);txt(62,80,'course.img',21,B[0],True)
+    txt(18,117,'Does this image',19)
+    txt(18,140,'already exist?',19)
+    for y,p,answer,title,detail in ((3,G,'No','Create a new image','Initialize the file system and /jobs.'),(93,P,'Yes','Reopen the same image','Keep its journal beside the image.')):
+        arrow([(239,81),(266,81),(266,y+33),(329,y+33)],p[0])
+        mid(297,y+23,answer,17,p[0],True)
+        box(330,y,433,67,p[2],p[1])
+        txt(345,y+26,title,20,p[0],True)
+        txt(345,y+51,detail,19)
+    # Both successful opens converge at the service.
+    path([(763,36),(817,36),(817,126),(763,126)],S[0],2.3)
+    circle(817,126,3.8,S[0])
+    arrow([(817,126),(817,186)],S[0])
+    box(3,187,854,65,S[2],S[1],9)
+    icon(36,219,'server',S[0])
+    txt(66,226,'TileFlow',22,INK,True)
+    for x,w,t,p in [(187,163,'4 workers',B),(363,192,'128 px tiles',P),(568,266,'Priority on port 8080',G)]:
+        chip(x,200,w,39,p,t,19)
+    path([(430,252),(430,270)],S[0],2.5);circle(430,270,3.5,S[0])
+    for x,p,title,sub in [(3,B,'Tab 1    Alice or Bob','Submit a job and follow its progress.'),(445,G,'Tab 2    Administrator','Inspect both queues and worker PIDs.')]:
+        arrow([(430,270),(x+206,270),(x+206,289)],p[0])
+        band(x,290,412,104,p,title,'light')
+        mid(x+206,366,sub,19,limit=386)
+    done()
+
+def demo_lanes():
+    start('11-demo',288,'Observing a priority decision with two browser tabs')
+    for x,w,t in [(160,202,'1   Start'),(389,214,'2   Insert'),(631,226,'3   Observe')]:
+        mid(x+w/2,24,t,20,S[0],True)
+    for y,p,name,sub in [(39,B,'Alice','Tab 1'),(180,P,'Admin','Tab 2')]:
+        box(3,y,131,101,p[3],p[1])
+        mid(68,y+44,name,22,p[0],True);mid(68,y+73,sub,18,p[0])
+    for x,w,t,u,p,y in [
+      (160,202,'Normal sample','108 grayscale tiles',B,39),
+      (389,214,'Track the job','Keep it open',B,39),
+      (631,226,'Check progress','Saved tiles remain',B,39),
+      (160,202,'Check workers','4 busy PIDs',P,180),
+      (389,214,'Insert urgent job','30 inversion tiles',Y,180),
+      (631,226,'Log first dispatch','Queues, PID and tile',G,180)]:
+        box(x,y,w,101,p[2],p[1])
+        mid(x+w/2,y+41,t,19,p[0],True,w-12);mid(x+w/2,y+71,u,18,limit=w-10)
+    for y in (90,231):
+        for x,end in ((362,388),(603,630)):arrow([(x,y),(end,y)])
+    arrow([(261,140),(261,179)],B[0],2.4,True)
+    mid(581,166,'Normal tiles must still be waiting when the urgent job arrives.',18,Y[0],True,545)
+    done()
+
+def benchmark_gate():
+    start('12-benchmark',167,'Checks for the scheduling measurements')
+    band(3,3,229,158,B,'Test setup','light')
+    mid(117,69,'6 policies × 3 trials',19,INK,True)
+    mid(117,98,'4 workers on tmpfs',18)
+    mid(117,128,'No display delay',18)
+    band(264,3,252,158,P,'Urgent arrival','dark')
+    mid(390,75,'Do both queues',20,INK,True)
+    mid(390,102,'contain',20,INK,True)
+    mid(390,129,'waiting tiles?',20,INK,True)
+    arrow([(232,85),(263,85)])
+    for y,p,answer,title,sub in ((3,G,'Yes','Include this trial','Compare urgent wait.'),(91,Y,'No','Repeat the trial','Save the run log.')):
+        arrow([(516,83),(536,83),(536,y+35),(588,y+35)],p[0])
+        mid(562,y+24,answer,17,p[0],True)
+        box(589,y,268,70,p[2],p[1])
+        txt(602,y+28,title,20,p[0],True)
+        txt(602,y+54,sub,18)
+    done()
+
+# Chapter 4. All event numbers and measurements refer to the tests in the text.
+def state_transfer():
+    start('13-state-transfer',163,'Choosing the dashboard response')
+    band(3,3,232,156,B,'Browser request','light')
+    for y,t in [(73,'Service epoch'),(102,'+'),(131,'Last event number')]:
+        mid(119,y,t,19,INK,True)
+    arrow([(235,81),(258,81)])
+    band(259,3,207,156,P,'Server check','dark')
+    for y,t in [(75,'Can the client'),(101,'catch up from'),(127,'saved events?')]:
+        mid(362,y,t,19,INK,True)
+    for y,p,a,t,u in [(3,G,'Yes','Idle delta','898 bytes'),(91,Y,'No','Full snapshot','6,971 bytes')]:
+        arrow([(466,81),(487,81),(487,y+34),(546,y+34)],p[0])
+        mid(516,y+23,a,18,p[0],True)
+        box(547,y,310,68,p[2],p[1])
+        mid(702,y+26,t,20,p[0],True);mid(702,y+52,u,19)
+    done()
+
+def access_tests():
+    start('14-access',162,'Direct HTTP requests in the access tests')
+    for x,t in [(94,'Caller'),(415,'Requested resource'),(742,'Server response')]:
+        mid(x,24,t,19,S[0],True)
+    for y,p,name,resource,code in [(38,P,'Bob','Alice’s result or tile','404   Not Found'),(104,Y,'No login','Dashboard state','401   Unauthorized')]:
+        chip(3,y,182,53,p,name,20)
+        arrow([(185,y+26),(225,y+26)],p[0])
+        chip(226,y,377,53,B,resource,20)
+        arrow([(603,y+26),(638,y+26)],p[0])
+        chip(639,y,218,53,p,code,19)
+    done()
+
+def retries():
+    start('15-retries',139,'Job 1: two worker exits, two successful retries')
+    for x,t in [(81,'Job 1'),(260,'Worker exit'),(420,'Requeue'),(612,'Dispatch'),(797,'Saved')]:
+        mid(x,22,t,19,S[0],True)
+    for y,label,fail,q,run,save in [(32,'Tile 6',20,21,'92  (attempt 42)',98),(89,'Tile 7',24,25,'94  (attempt 43)',99)]:
+        for x,w,p,t in [(3,157,B,label),(192,136,R,str(fail)),(360,120,Y,str(q)),(512,200,P,run),(744,113,G,str(save))]:
+            chip(x,y,w,45,p,t,19)
+            if x>3:arrow([(x-32,y+22),(x-1,y+22)],S[0])
+    done()
+
+def disk_limits():
+    start('16-disk-limits',190,'Two ways a job can run out of disk space')
+    for x,w,p,title,sub in [(3,243,B,'Save all tiles','All writes succeed?'),(329,247,P,'Save final PNG','Final write succeeds?'),(660,197,G,'Publish','Allow download')]:
+        box(x,3,w,72,p[2],p[1])
+        mid(x+w/2,32,title,20,p[0],True)
+        mid(x+w/2,59,sub,18)
+    for x,u in [(246,328),(576,659)]:
+        arrow([(x,46),(u,46)],G[0])
+        mid((x+u)/2,34,'Yes',18,G[0],True)
+    for x,desc in [(124,'8 of 16 tiles saved'),(452,'12 of 12 tiles saved')]:
+        arrow([(x,75),(x,109)],R[0]);txt(x+11,98,'No',17,R[0],True)
+        chip(x-121,110,242,57,R,desc,19)
+    arrow([(124,167),(124,185),(758,185),(758,168)],R[0])
+    box(660,110,197,57,R[2],R[1])
+    mid(758,133,'Failed',19,R[0],True)
+    mid(758,156,'No download',18)
+    arrow([(573,138),(659,138)],R[0])
+    done()
+
+def fifo_faults():
+    start('17-fifo',138,'The final five references in the FIFO experiment')
+    refs=[1,2,3,4,1,2,5,1,2,3,4,5]
+    mid(125,22,'Step 7       Queue     Faults',18,S[0],True)
+    for j,n in enumerate(refs[7:]):
+        mid(321+j*100,22,'Read '+str(n),18,S[0],True)
+    mid(811,22,'Faults',19,S[0],True)
+    for capacity,y in [(3,33),(4,89)]:
+        queue=[];faults=0
+        for i,n in enumerate(refs):
+            hit=n in queue
+            if not hit:
+                faults+=1
+                if len(queue)==capacity:queue.pop(0)
+                queue.append(n)
+            if i==6:
+                p=B if capacity==3 else P
+                box(3,y,247,44,p[2],p[1])
+                mid(47,y+28,str(capacity)+' frames',18,p[0],True)
+                mid(135,y+28,', '.join(map(str,queue)),18,INK)
+                mid(218,y+28,str(faults),20,p[0],True)
+            if i>=7:
+                x=280+(i-7)*100
+                arrow([(x-(29 if i==7 else 18),y+22),(x-1,y+22)],S[0],2,tip=6)
+                chip(x,y,82,44,G if hit else Y,'Hit' if hit else 'Fault',18)
+        arrow([(762,y+22),(778,y+22)],S[0],2,tip=6)
+        chip(779,y,78,44,B if capacity==3 else P,str(faults),20)
+    done()
+
+def evidence_checks():
+    start('18-evidence',287,'Comparing the three integration outputs with serial processing')
+    band(3,3,183,186,B,'Input','light')
+    icon(94,78,'image',B[0])
+    mid(94,125,'Same image',19,INK,True)
+    mid(94,154,'and filter',19,INK,True)
+    for y,p,title,sub in [(3,P,'Serial reference','Filter the whole image.'),(106,G,'Parallel output','Filter tiles and reassemble.')]:
+        arrow([(186,96),(209,96),(209,y+41),(234,y+41)],p[0])
+        box(235,y,273,83,p[2],p[1])
+        mid(371,y+32,title,20,p[0],True)
+        mid(371,y+61,sub,18)
+        arrow([(508,y+41),(549,y+41)],p[0])
+    band(550,3,307,186,G,'Compare decoded PNGs','dark')
+    mid(703,73,'Check dimensions and',19)
+    mid(703,101,'every channel value.',19)
+    chip(565,123,277,47,G,'0 differing pixels',20)
+    arrow([(703,189),(703,216)],S[0])
+    box(3,217,854,66,S[2],S[1])
+    mid(430,244,'Both paths use the same filter. A shared error could pass this check.',19,INK,True)
+    mid(430,270,'Also test known inputs and verify that an altered output is detected.',18)
+    done()
+
 if __name__ == '__main__':
     admission(); halo(); dispatch(); retry()
     recovery(); restore(); cache(); deadlock()
+    build_checks(); launch_paths(); demo_lanes(); benchmark_gate()
+    state_transfer(); access_tests(); retries(); disk_limits(); fifo_faults(); evidence_checks()

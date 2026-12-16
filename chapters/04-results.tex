@@ -2,6 +2,7 @@
 
 \clearpage
 
+\begingroup\linespread{1.14}\selectfont\setlength{\parskip}{6pt}
 \linespread{1.18}\selectfont
 \section{Result Presentation}
 
@@ -39,29 +40,64 @@ The state transfer test also compared an idle delta with a full response. The sa
 produced 898 bytes for the delta and 6,971 for the full record. The browser must still request
 a complete view if its event history falls behind.
 
+\processdiagram{13-state-transfer}{Response sizes in the idle dashboard test.}
+\par\endgroup
+
 \clearpage
 
+\begingroup\linespread{1.16}\selectfont\setlength{\parskip}{6pt}
 \subsection{A user follows a concurrent job}
 
-\reportfigure{139mm}{figures/02-accounts.png}
-  {Alice, Bob and the administrator in the first defense video at 13.6 s.}
+\begin{evidencepanel}
+\begin{minipage}[t]{.330\linewidth}
+  \viewlabel{Alice}{Progress}
+  \sourceview{figures/02-accounts.png}{869bp 495bp 174bp 66bp}
+\end{minipage}%
+\hfill\begin{minipage}[t]{.301\linewidth}
+  \viewlabel{Bob}{Upload}
+  \sourceview{figures/02-accounts.png}{826bp 106bp 200bp 424bp}
+\end{minipage}%
+\hfill\begin{minipage}[t]{.343\linewidth}
+  \viewlabel{Admin}{Live view}
+  \sourceview{figures/02-accounts.png}{184bp 83bp 601bp 284bp}
+\end{minipage}
+\captionof{figure}{Alice follows the original image while Bob submits an urgent job. The administrator sees the active tiles. All three views come from the first defense video at 13.6 s.}
+\end{evidencepanel}
 
 An urgent arrival changes later dispatches across accounts. A normal tile already running can
 still finish. Its owner follows progress while the administrator sees both queues.
 
-\reportfigure{138mm}{figures/03-progress.png}
-  {The ordinary sample reaches 108 of 108 tiles at 55.4 s.}
+\begin{evidencepanel}
+\sourceview{figures/03-progress.png}{38bp 15bp 40bp 119bp}
+\captionof{figure}{All 108 tiles are saved by 55.4 s. Both queues are empty and all four workers are idle.}
+\end{evidencepanel}
 
 The account test made direct requests as Bob for Alice’s result and tile. The server returned
 HTTP 404. An unauthenticated state query returned 401. These checks exercise the service even
 if a caller bypasses browser controls.
 
+\processdiagram{14-access}{Direct requests test account isolation and authentication.}
+
+\par\endgroup
+
 \clearpage
 
+\begingroup\linespread{1.13}\selectfont\setlength{\parskip}{6pt}
 \subsection{Reading a priority decision}
 
-\reportfigure{146mm}{figures/04-dispatch.png}
-  {Queue snapshot and process lanes used on defense slides 4 and 5.}
+\begin{evidencepanel}
+\viewlabel{Dispatch timeline}{Job 2 in amber}
+\sourceview{figures/04-dispatch.png}{4bp 11bp 456bp 80bp}\par\vspace{5pt}
+\begin{minipage}[t]{.49\linewidth}
+  \viewlabel{Attempt 9}{Worker exit}
+  \sourceview{figures/04-dispatch.png}{866bp 161bp 2bp 132bp}
+\end{minipage}%
+\hfill\begin{minipage}[t]{.49\linewidth}
+  \viewlabel{Attempt 14}{Tile saved}
+  \sourceview{figures/04-dispatch.png}{866bp 9bp 2bp 284bp}
+\end{minipage}
+\captionof{figure}{Job 2, tile 4 appears on two lanes. The first attempt failed and the retry committed (defense slides 4 and 5).}
+\end{evidencepanel}
 
 The urgent job arrived at 22:58:35.716. PID 3821401 received job 2, tile 0 at 22:58:35.857. The
 141 ms difference measures waiting for dispatch. Nine urgent and 59 normal tiles were ready
@@ -81,9 +117,12 @@ We measured 331 ms between submission and dispatch in this separate, deliberatel
 The essential evidence is the choice made while both queues had work. An earlier finish alone
 could be explained by a smaller image. The single-tile urgent job also makes it possible to see
 normal and urgent work overlap across workers.
+\par\endgroup
 
 \clearpage
 
+\begingroup\linespread{1.12}\selectfont\setlength{\parskip}{5pt}
+\renewcommand{\rowdivider}{\arrayrulecolor{Rule!55}\midrule\arrayrulecolor{Rule}}
 \subsection{Reconstructing both worker failures}
 
 In the integration run Alice submitted a 1025 × 769 blur and Bob submitted an inversion of the
@@ -108,6 +147,8 @@ from acceptance.json.
   Saved result & Event 98 & Event 99 \\
 \end{ReportTable}
 
+\processdiagram{15-retries}{Event numbers trace each tile from worker exit to a single save.}
+
 Both tiles returned at their original normal priority. The delays before events 92 and 94
 reflect their positions behind other waiting work. A replacement process can receive a
 different tile. The retry is identified by job and tile, regardless of PID.
@@ -128,15 +169,26 @@ reopened the image after a graceful restart and checked the saved outputs again.
 comparison uses the decoded PNG dimensions and channel values.
 
 The exit at event 20 opened a slot for PID 2569473 at event 22. That replacement was itself
-interrupted at event 24. Events 92 and 94 show that the original work still finished on
-different workers.
+interrupted at event 24. Events 92 and 94 record dispatches to different workers. Events 98 and 99 confirm that both tiles were saved.
+\par\endgroup
 
 \clearpage
 
+\begingroup\linespread{1.16}\selectfont\setlength{\parskip}{7pt}
 \subsection{Testing the boundary rule}
 
-\reportfigure{111mm}{figures/05-seam-errors.png}
-  {Error map for the unpadded blur in the defense, slide 13.}
+\begin{evidencepanel}
+\begin{minipage}[t]{.628\linewidth}
+  \viewlabel{Full error map}{Unpadded blur}
+  \sourceview{figures/05-seam-errors.png}{0bp 0bp 0bp 0bp}
+\end{minipage}%
+\hfill\begin{minipage}[t]{.35\linewidth}
+  \viewlabel{Boundary detail}{}
+  \sourceview{figures/05-seam-errors.png}{315bp 341bp 314bp 120bp}\par\vspace{5pt}
+  {\small The orange lines meet where four tiles touch. Interior pixels show little change.\par}
+\end{minipage}
+\captionof{figure}{The unpadded blur differs from the serial result along tile boundaries. The detail enlarges the upper central crossing in the map from defense slide 13.}
+\end{evidencepanel}
 
 The comparison counts one differing pixel if any channel differs. We reconstructed a second
 result without neighboring pixels, using the original rectangles. Errors line up along internal
@@ -160,21 +212,27 @@ borders. The comparison uses full resolution even where the displayed heatmap ha
 On the sunset example the largest channel error fell from 40 to zero. A uniform image alone
 would have missed the defect. As a negative control we replaced a saved result with a different
 image. The verifier flagged all 19,199 pixels in that case.
+\par\endgroup
 
 \clearpage
 
+\begingroup\linespread{1.14}\selectfont\setlength{\parskip}{6pt}
 \subsection{Following an inode to its data}
 
-\reportfigure{146mm}{figures/06-inode.png}
-  {The final file of job 1 in a fresh run of the disk inspector.}
+\begin{evidencepanel}
+\sourceview{figures/06-inode.png}{0bp 0bp 0bp 0bp}
+\captionof{figure}{The result of job 1 uses inode 115. All four displayed block addresses have their allocation bits set.}
+\end{evidencepanel}
 
 The file occupies 2,419,349 bytes. Dividing by 4,096 and rounding up gives 591 data blocks.
 Twelve pointers fit directly in inode 115. The other 579 pointers fit in one single-indirect
 block. The image therefore consumes 592 blocks for its data and addressing, excluding the
 directory entry and inode table.
 
-\reportfigure{146mm}{figures/07-bitmap.png}
-  {The full bitmap and the local window containing block 8956.}
+\begin{evidencepanel}
+\sourceview{figures/07-bitmap.png}{0bp 0bp 0bp 0bp}
+\captionof{figure}{The block map above spans the disk. Below, purple marks the selected file in a window of 128 blocks that includes block 8956.}
+\end{evidencepanel}
 
 Four early data addresses were 8956, 8957, 8962 and 8963. The gaps illustrate why a file must
 follow its index. In the selected window, 123 of 128 blocks were occupied and nine belonged to
@@ -183,13 +241,26 @@ region does not imply that the whole volume is nearly full.
 
 The fourth defense video shows another file, job 79 with inode 4893. An image tile is a unit of
 computation. Its encoded size determines how many storage blocks are required.
+\par\endgroup
 
 \clearpage
 
+\begingroup\linespread{1.13}\selectfont\setlength{\parskip}{6pt}
 \subsection{Surviving a coordinator crash}
 
-\reportfigure{136mm}{figures/08-restart.png}
-  {The restart notice in the second defense video at 24.7 s.}
+\begin{evidencepanel}
+\viewlabel{Recovery notice}{Two active jobs}
+\sourceview{figures/08-restart.png}{257bp 655bp 478bp 4bp}\par\vspace{5pt}
+\begin{minipage}[t]{.524\linewidth}
+  \viewlabel{Server}{New worker pool}
+  \sourceview{figures/08-restart.png}{31bp 210bp 784bp 284bp}
+\end{minipage}%
+\hfill\begin{minipage}[t]{.455\linewidth}
+  \viewlabel{Client}{Sign-in prompt}
+  \sourceview{figures/08-restart.png}{690bp 4bp 5bp 419bp}
+\end{minipage}
+\captionof{figure}{The coordinator is running again with four workers. The client returns to account selection. These views come from the second defense video at 24.7 s.}
+\end{evidencepanel}
 
 The recording reports 33 saved tiles across 138 tiles in two jobs. The remaining 105 include
 three interrupted assignments. When the view narrows to job 85, ten of its 30 tiles were
@@ -213,14 +284,18 @@ We separately reconstructed the interval between saving a tile and updating its 
 restart the result file established completion and the scheduler issued zero redundant
 dispatches. The automated crash test took a second run to catch the required overlap between
 committed and in-flight work.
+\par\endgroup
 
 \clearpage
 
+\begingroup\linespread{1.11}\selectfont\setlength{\parskip}{5pt}
 \subsection{Disk exhaustion and restoration}
 
 The server warns at 80 percent usage and pauses new submissions at 95 percent. To test failures
 after admission we used a separate 8 MiB image and filled space offline. Both runs preserved
 the SHA-256 of an earlier completed file.
+
+\processdiagram{16-disk-limits}{Two separate disk failures prevent publication of the final image.}
 
 \begin{ReportTable}{Job state after the disk fills up}%
   {6}{L{0.278}L{0.227}L{0.495}}
@@ -234,16 +309,29 @@ the SHA-256 of an earlier completed file.
 The last row demonstrates why final assembly has its own commit condition. The server cannot
 publish the image simply because the tile counter reached its target.
 
-\reportfigure{129mm}{figures/09-restore.png}
-  {Restore preview at 13.9 s in the third defense video.}
+\begin{evidencepanel}
+\begin{minipage}[t]{.518\linewidth}
+  \viewlabel{Restore preview}{Defense video 3}
+  \sourceview{figures/09-restore.png}{372bp 122bp 367bp 128bp}
+\end{minipage}%
+\hfill\begin{minipage}[t]{.456\linewidth}
+  \viewlabel{Restoring disk}{02:57.5}
+  \sourceview{frames/demo-1775.png}{547bp 18bp 10bp 352bp}\par\vspace{6pt}
+  \viewlabel{Restore complete}{03:01.0}
+  \sourceview{frames/demo-1810.png}{553bp 17bp 4bp 313bp}
+\end{minipage}
+\captionof{figure}{The preview at 13.9 s lists 62 retained jobs. The two status panels on the right show the restore in progress and its completion in the separate demonstration recording.}
+\end{evidencepanel}
 
-The recording retained 62 jobs in its comparison. In a separate offline test, the 16 MiB
+In a separate offline test, the 16 MiB
 source, backup and restored images had the same SHA-256 digest. We reopened /jobs/1, matched
 its PNG hash and verified zero differing pixels against serial output. A live-image copy and an
 existing destination were both rejected. Full hashes appear in storage.json.
+\par\endgroup
 
 \clearpage
 
+\begingroup\linespread{1.11}\selectfont\setlength{\parskip}{5pt}
 \subsection{Comparing six scheduling policies}
 
 Each run submitted three jobs in order. A 3073 × 2049 normal blur contributed 117 tiles, a 513
@@ -277,17 +365,37 @@ Priority reduced median urgent waiting by 372 ms relative to FIFO. The large nor
 reconsidered the small inversion at the next dispatch and achieved the lowest mean turnaround
 in this workload.
 
+\begin{evidencepanel}
+\runrow{Priority}{02:02.1}{\sourceview{frames/demo-1221.png}{84bp 220bp 63bp 175bp}}
+\vspace{3pt}
+\runrow{SJF}{02:05.3}{\sourceview{frames/demo-1253.png}{84bp 220bp 63bp 175bp}}
+\vspace{3pt}
+\runrow{MLFQ}{02:08.8}{\sourceview{frames/demo-1288.png}{84bp 220bp 63bp 175bp}}
+\resultnote{\textbf{Recorded order.} Amber marks urgent work, blue the large job and green the small job. Each trace has its own scale. Table 16 uses separate runs.}
+\end{evidencepanel}
+
 The accepted 18 runs committed 3,348 tiles. We excluded an earlier batch when both queues were
 no longer populated at the required observation. We reran all policies on tmpfs without
 progress output. These timings describe a shared host with memory-backed images. They cannot
 predict physical disk throughput.
+\par\endgroup
 
 \clearpage
 
+\begingroup\linespread{1.13}\selectfont\setlength{\parskip}{6pt}
 \subsection{When a single cache slot matters}
 
-\reportfigure{146mm}{figures/10-lru.png}
-  {Two cold caches read the same 116 blocks in the LRU experiment.}
+\begin{evidencepanel}
+\sourceview{figures/10-lru.png}{5bp 145bp 5bp 113bp}
+\captionof{figure}{Over 116 reads, one extra slot raises the hit count from 48 to 99.}
+\end{evidencepanel}
+
+\begin{evidencepanel}
+\runrow{Read 29}{01:40.81}{\sourceview{frames/demo-10081.png}{28bp 179bp 73bp 207bp}}
+\vspace{3pt}
+\runrow{Read 30}{01:40.84}{\sourceview{frames/demo-10084.png}{28bp 179bp 73bp 207bp}}
+\resultnote{\textbf{First difference.} The 16-slot cache on the left evicts block 0. On the next read, only the 17-slot cache on the right still holds it.}
+\end{evidencepanel}
 
 The first workload repeats a six-block hot set and then touches eleven other blocks. Its 17
 distinct blocks fit in the larger cache. At read 30 the smaller cache has evicted block 0. The
@@ -313,21 +421,28 @@ The scan loops over 32 blocks four times. At 24 slots, each block is evicted bef
 use. At 32 slots only the first pass misses. We checked eight workloads against an independent
 reuse-distance calculation and compared command-line and HTTP statistics. A hit requires fewer
 distinct intervening blocks than the cache capacity.
+\par\endgroup
 
 \clearpage
 
+\begingroup\linespread{1.09}\selectfont\setlength{\parskip}{4pt}
 \subsection{More frames can produce more faults}
 
-\reportfigure{146mm}{figures/11-page-faults.png}
-  {FIFO finishes with nine faults at three frames and ten at four.}
+\begin{evidencepanel}
+\sourceview{figures/11-page-faults.png}{0bp 95bp 0bp 0bp}
+\captionof{figure}{The last request for page 5 hits with three FIFO frames and faults with four. The fault counts finish at nine and ten.}
+\end{evidencepanel}
 
-The reference string is 1 2 3 4 1 2 5 1 2 3 4 5. Four frames first help at step 5. After step
-7, three frames contain 5, 1 and 2. Four frames contain 2, 3, 4 and 5. The next two references
-hit in the smaller configuration but fault in the larger one. At the final access only the
-smaller FIFO still contains page 5.
+The trace is 1 2 3 4 1 2 5 1 2 3 4 5. Four frames first help at step 5. At step 7 the three
+slots hold 5, 1, 2 in physical order and 1, 2, 5 in FIFO order. The smaller queue then hits
+on pages 1 and 2 and keeps page 5 until the final read. The larger queue misses five times.
 
-\reportfigure{146mm}{figures/12-frame-count.png}
-  {Fault counts over the same trace for one to eight frames.}
+\processdiagram{17-fifo}{FIFO queues (oldest first), the last five reads and total faults.}
+
+\begin{evidencepanel}
+\sourceview{figures/12-frame-count.png}{0bp 94bp 0bp 0bp}
+\captionof{figure}{The highlighted cells show where adding a fourth frame raises the fault count for FIFO and CLOCK. LRU and OPT both improve.}
+\end{evidencepanel}
 
 Increasing capacity from three to four raised CLOCK faults from 9 to 10 on this trace. LRU fell
 from 10 to 8 and OPT from 7 to 6. The test suite compared OPT against exhaustive victim choices
@@ -337,47 +452,100 @@ The replay can jump to the first hit difference or dirty eviction. At two frames
 0 and then reading 1, 0 and 2 gives three faults under FIFO and LRU. FIFO writes back dirty
 page 0. LRU retains it and discards clean page 1. Equal fault counts can hide different write
 costs.
+\par\endgroup
 
 \clearpage
 
+\begingroup\linespread{1.19}\selectfont\setlength{\parskip}{8pt}
 \subsection{A deadlock and a safe alternative}
 
-\reportfigure{146mm}{figures/13-deadlock.png}
-  {The three owners form a circular wait in the resource experiment.}
+\begin{evidencepanel}
+\begin{minipage}[t]{.489\linewidth}
+  \viewlabel{Detected cycle}{}
+  \sourceview{figures/13-deadlock.png}{37bp 33bp 756bp 133bp}
+  \captionof{figure}{A cycle links all three threads.}
+\end{minipage}%
+\hfill\begin{minipage}[t]{.489\linewidth}
+  \viewlabel{Deferred grant}{}
+  \sourceview{figures/14-banker.png}{37bp 109bp 756bp 220bp}
+  \captionof{figure}{T3 waits while C stays free.}
+\end{minipage}
+\end{evidencepanel}
 
 T1 holds A and requests B. T2 holds B and requests C. T3 holds C and requests A. Releasing C
 during T3’s rollback lets T2 finish and release B. T1 can then finish before T3 retries. In the
 two-thread variant T2 rolls back first.
 
-\reportfigure{146mm}{figures/14-banker.png}
-  {The banker defers T3 while C is still free.}
+\begin{evidencepanel}
+\begin{minipage}[t]{.49\linewidth}
+  \viewlabel{T3 rolls back}{02:17.4}
+  \sourceview{frames/demo-1374.png}{36bp 114bp 272bp 116bp}
+\end{minipage}%
+\hfill\begin{minipage}[t]{.49\linewidth}
+  \viewlabel{All threads finish}{02:19.5}
+  \sourceview{frames/demo-1395.png}{36bp 114bp 272bp 116bp}
+\end{minipage}
+\resultnote{\textbf{Recovery in the three-thread replay.} T2 gets C when T3 rolls back. The threads finish and release all three resources.}
+\end{evidencepanel}
 
 With the same maximum demands, suppose T1 has A and T2 has B. Granting C to T3 leaves each
 thread one resource short and none free. The trial fails. Granting C to T2 instead admits the
 safe sequence T2, T1, T3. The implementation checks the trial in a copy, leaving the real
 ownership table unchanged on refusal.
 
+\begin{evidencepanel}
+\begin{minipage}[t]{.49\linewidth}
+  \viewlabel{T3 holds C}{02:24.5}
+  \sourceview{frames/demo-1445.png}{36bp 114bp 272bp 116bp}
+\end{minipage}%
+\hfill\begin{minipage}[t]{.49\linewidth}
+  \viewlabel{Safe completion}{02:25.7}
+  \sourceview{frames/demo-1457.png}{36bp 114bp 272bp 116bp}
+\end{minipage}
+\resultnote{\textbf{Avoidance in the banker replay.} T3 gets C after T2 finishes and A after T1 finishes. No thread rolls back.}
+\end{evidencepanel}
+\par\endgroup
+
 \clearpage
 
+\begingroup\linespread{1.19}\selectfont\setlength{\parskip}{8pt}
 \subsection{Blocking and waking a producer}
 
-\reportfigure{146mm}{figures/15-producer.png}
-  {P1 is waiting for space with products 01 through 05 queued.}
+\begin{evidencepanel}
+\sourceview{figures/15-producer.png}{12bp 207bp 12bp 6bp}
+\captionof{figure}{The buffer is full. P1 waits while products 01 through 05 remain queued.}
+\end{evidencepanel}
 
-\reportfigure{146mm}{figures/16-consumer.png}
-  {C1 has taken product 01 and the first slot can be reused.}
+\begin{evidencepanel}
+\sourceview{figures/16-consumer.png}{12bp 217bp 12bp 6bp}
+\captionof{figure}{C1 removes product 01 and wakes P1. The next write can reuse slot one.}
+\end{evidencepanel}
 
 The next write puts 06 into slot one. The consumer must still take 02 next. The two indices
 explain how the queue can preserve FIFO order even when a new product appears to the left of an
 older one. With a faster consumer, the first wait occurs on an empty queue instead.
 
+\begin{evidencepanel}
+\begin{minipage}[t]{.49\linewidth}
+  \viewlabel{C1 waits}{02:37.6}
+  \sourceview{frames/demo-1576.png}{247bp 201bp 74bp 153bp}
+\end{minipage}%
+\hfill\begin{minipage}[t]{.49\linewidth}
+  \viewlabel{C1 wakes}{02:37.7}
+  \sourceview{frames/demo-1577.png}{247bp 201bp 74bp 153bp}
+\end{minipage}
+\resultnote{\textbf{The opposite case.} A faster consumer waits on an empty buffer. Inserting product 05 in the fifth slot wakes C1.}
+\end{evidencepanel}
+
 In the concurrent case each of two producers inserts six products. Two consumers each remove
 six. The test checks that all 12 IDs leave in insertion order. A second administrator can watch
 the same live run. Seeking through a local replay leaves the server threads running. These
 products and resources are independent of the image workers.
+\par\endgroup
 
 \clearpage
 
+\begingroup\linespread{1.15}\selectfont\setlength{\parskip}{6pt}
 \subsection{Limits and conclusions}
 
 \textbf{What the measurements establish.} The worker and restart tests link queue decisions to
@@ -385,6 +553,8 @@ saved images. Two failed attempts produced two replacement attempts and one save
 each affected tile. The disk exhaustion tests identify a separate failure boundary after all
 tiles have been saved. A file becomes downloadable only once assembly and final storage
 succeed.
+
+\processdiagram{18-evidence}{What a pixel match establishes for the three integration jobs.}
 
 \textbf{What remains uncertain.} Timing varies with host load, compression and storage. The
 three repetitions per policy describe one workload. A smaller tile offers more opportunities to
@@ -410,6 +580,7 @@ cost.
 The same filter code runs in serial and tiled modes. Agreement checks partitioning, transport
 and assembly. A common error in the filter itself could affect both paths, which is why we also
 use analytic inputs and an altered-output control.
+\par\endgroup
 
 \clearpage
 
@@ -436,12 +607,12 @@ nlohmann/json 3.12.0. Linux provides POSIX processes, Unix sockets, file operati
 statistics. The optional controller uses Python, systemd and Caddy. Perfetto can read the
 exported event trace.
 
-\textbf{Demonstration frames.} The timestamped panels in Sections 1--3 are crops from a
+\textbf{Demonstration frames.} The timestamped panels in Chapters 1--3 and Sections 4.8--4.10, 4.12 and 4.13 are crops from a
 separate 3-minute, 7-second recording. Times are offsets in that recording. Job and process
 IDs belong to that run and differ from those in the defense slides and acceptance tests.
 
-\textbf{Evidence.} Figures 1–4 and 8–9 use the Group 19 defense slides and their embedded
-recordings. Figure 5 is the blur heatmap from slide 13. The disk and lab captures show a
+\textbf{Evidence.} Figures 1–4, 8 and the left panel of Figure 9 use the Group 19 defense slides and their embedded
+recordings. Figure 5 is the blur heatmap from slide 13. The original disk and lab captures show a
 separate run of the submitted build. The test package contains the event logs, image
 comparisons, recovery records, per-trial CSV files and commands used for the independent
 checks. Timing results and demonstration screenshots refer to their respective runs.

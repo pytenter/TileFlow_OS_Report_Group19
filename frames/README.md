@@ -17,3 +17,16 @@ The English labels above the crops are editorial. Timestamps refer to the suppli
 | 2.12 | 01:07.2 | 450, 10, 668, 91 | Ready queues |
 | 3.2 | 00:00.0 | 519, 166, 750, 327 | Account selection |
 | 3.2 | 00:03.3 | 89, 9, 737, 318 | Alice’s dashboard |
+| 4.8 | 02:57.50 | 547, 352, 818, 462 | Restore under way (demo-1775.png) |
+| 4.8 | 03:01.00 | 553, 313, 824, 463 | Restore complete (demo-1810.png) |
+| 4.9 | 02:02.10 | 84, 175, 765, 260 | Priority replay (demo-1221.png) |
+| 4.9 | 02:05.30 | 84, 175, 765, 260 | SJF replay (demo-1253.png) |
+| 4.9 | 02:08.80 | 84, 175, 765, 260 | MLFQ replay (demo-1288.png) |
+| 4.10 | 01:40.81 | 28, 207, 755, 301 | LRU read 29 (demo-10081.png) |
+| 4.10 | 01:40.84 | 28, 207, 755, 301 | LRU read 30 (demo-10084.png) |
+| 4.12 | 02:17.40 | 36, 116, 556, 366 | T3 rolled back (demo-1374.png) |
+| 4.12 | 02:19.50 | 36, 116, 556, 366 | All threads finished (demo-1395.png) |
+| 4.12 | 02:24.50 | 36, 116, 556, 366 | Banker trial: T3 holds C (demo-1445.png) |
+| 4.12 | 02:25.70 | 36, 116, 556, 366 | Banker trial: completion (demo-1457.png) |
+| 4.13 | 02:37.60 | 247, 153, 754, 279 | Consumer blocked (demo-1576.png) |
+| 4.13 | 02:37.70 | 247, 153, 754, 279 | Consumer awake (demo-1577.png) |

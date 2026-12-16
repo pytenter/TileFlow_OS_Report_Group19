@@ -122,3 +122,24 @@
 }{%
   \par\vspace{4pt}{\centering\small\itshape\color{Ink}\shotcaption\par}%
   \end{minipage}\par}
+
+% Chapter 4. Use source-pixel viewports to keep the original assets intact.
+\newenvironment{evidencepanel}{%
+  \par\addvspace{3pt}\noindent\begin{minipage}{\linewidth}%
+  \setlength{\parskip}{0pt}\setlength{\parindent}{0pt}%
+  \captionsetup{justification=raggedright,singlelinecheck=false,
+    font={small,up,color=Ink},labelfont={bf,color=Ink},skip=5pt}%
+}{\end{minipage}\par\addvspace{3pt}}
+\newcommand{\viewlabel}[2]{%
+  {\sffamily\footnotesize\bfseries\color{Ink}#1\hfill
+  {\mdseries\color{Muted}#2}\par}\vspace{3pt}}
+\newcommand{\sourceview}[2]{%
+  \includegraphics[width=\linewidth,trim={#2},clip]{#1}}
+\newcommand{\resultnote}[1]{%
+  \par\vspace{4pt}{\small\color{Ink}#1\par}}
+\newcommand{\runrow}[3]{%
+  \begin{minipage}[c]{.153\linewidth}\raggedright
+    {\sffamily\small\bfseries\color{Ink}#1\par}
+    {\sffamily\footnotesize\color{Muted}#2\par}%
+  \end{minipage}\hfill
+  \begin{minipage}[c]{.833\linewidth}#3\end{minipage}\par}

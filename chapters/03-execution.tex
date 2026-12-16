@@ -2,7 +2,7 @@
 
 \clearpage
 
-\begingroup\linespread{1.10}\selectfont\setlength{\parskip}{5pt}
+\begingroup\linespread{1.24}\selectfont\setlength{\parskip}{8pt}
 \section{Execution Instruction}
 
 \subsection{Building on Linux}
@@ -21,6 +21,12 @@ cmake --build build -j 2
 (cd build && ctest --output-on-failure)
 \end{Code}
 
+The build uses two compilation jobs. The service starts its own worker processes in Section 3.2. The last command runs CTest in a subshell, so the next command still starts in the source directory.
+
+\processdiagram{09-build}{Build the executable and check the five test suites before startup.}
+
+\clearpage
+
 \subsection{Initializing the disk and launching the service}
 
 \begin{Code}
@@ -33,6 +39,8 @@ TILEFLOW_DEMO_LOGIN=1 ./build/tileflow \
 The first start creates an image with the course file system and a jobs directory. Reuse the
 same path to test persistence. Keep any companion journal beside the image. Choose a fresh file
 name for a separate experiment. Do not delete an active image or its journal.
+
+\processdiagram{10-launch}{Start with a new or existing disk and connect two browser tabs.}
 
 Open \url{http://127.0.0.1:8080/} in two tabs. Select Alice or Bob in one and Administrator in
 the other. A remote client can use SSH local forwarding to the server’s loopback port. The
@@ -49,6 +57,7 @@ to 256-pixel tiles and no delay. The benchmark sets the delay to zero.
 
 \par\endgroup\clearpage
 
+\begingroup\linespread{1.16}\selectfont\setlength{\parskip}{6pt}
 \subsection{Reproducing the demonstration}
 
 \textbf{Start ordinary work.} Choose the normal sample under Alice. The 1536 × 1152 grayscale
@@ -59,6 +68,8 @@ applied, four distinct PIDs have work, and normal tiles are still waiting.
 first dispatch after its arrival. Both queues must be nonempty for this observation to
 establish a preference. Record the queue lengths, PID and tile. Already dispatched work may
 finish.
+
+\processdiagram{11-demo}{Follow the first dispatch after an urgent arrival from two accounts.}
 
 \textbf{Interrupt an assignment.} Select a busy PID and confirm Stop. Inspect the failed
 attempt, requeue event, new attempt and single commit. A second run can use a terminal signal
@@ -83,8 +94,10 @@ To test persistence, stop the process with Ctrl+C after a successful download. S
 with the same image, sign back in as the owner and compare the downloaded bytes before and
 after restart.
 
+\par\endgroup
 \clearpage
 
+\begingroup\linespread{1.10}\selectfont\setlength{\parskip}{5pt}
 \subsection{Running the verification suite}
 
 Run the following commands from the same source directory. The scripts create temporary test
@@ -112,6 +125,8 @@ TMPDIR=/dev/shm python3 scripts/strategy_acceptance.py \
   --repeats 3 --evidence build/results/benchmark.json
 \end{Code}
 
+\processdiagram{12-benchmark}{Check whether the scheduler had a choice between the two queues.}
+
 \textbf{Offline tools.} Stop the instance using course.img before taking a copy. Both target
 paths must be unused.
 
@@ -125,3 +140,5 @@ The \texttt{--grow} command can copy an offline image into a larger new image. I
 copied content. For the optional web controller, follow the supplied deployment instructions on
 a dedicated systemd host with Python 3.9 or later. The C++ service alone supports local
 testing, including the scripted benchmark and offline backup.
+
+\par\endgroup
