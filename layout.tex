@@ -94,14 +94,31 @@
 \newcommand{\thcell}[1]{\textcolor{Ink}{\textbf{#1}}}
 
 % The explanatory diagrams have their own counter. Original evidence figures keep their IDs.
+\newcommand{\diagramwidth}{\linewidth}
 \newcounter{diagram}
 \newcommand{\processdiagram}[2]{%
   \par\addvspace{3pt}\noindent
   \begin{minipage}{\linewidth}
     \centering
     \refstepcounter{diagram}\label{diagram:#1}%
-    \includegraphics[width=\linewidth]{diagrams/#1.pdf}\par
+    \includegraphics[width=\diagramwidth]{diagrams/#1.pdf}\par
     \vspace{4pt}%
     {\small\color{Ink}\textbf{Diagram \thediagram.}\ \textit{#2}\par}%
   \end{minipage}\par\addvspace{3pt}%
 }
+
+% Filmstrips from the demonstration, with source times in mm:ss.s.
+% Crops are set in the TeX source. All frame PNGs are unmodified.
+\newcommand{\filmshot}[5]{%
+  \begin{minipage}[t]{#1\linewidth}
+  \centering\setlength{\parskip}{0pt}%
+  {\sffamily\footnotesize\bfseries\color{Ink}#4\hfill{\mdseries\color{Muted}#5}\par}
+  \vspace{2.5pt}
+  \includegraphics[width=\linewidth,trim={#3},clip]{frames/#2.png}\par
+  \end{minipage}}
+\newenvironment{recording}[1]{%
+  \par\addvspace{3pt}\noindent\begin{minipage}{\linewidth}%
+  \def\shotcaption{#1}\setlength{\parskip}{0pt}
+}{%
+  \par\vspace{4pt}{\centering\small\itshape\color{Ink}\shotcaption\par}%
+  \end{minipage}\par}

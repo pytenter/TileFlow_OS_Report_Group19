@@ -1,5 +1,6 @@
 % !TeX root = ../main.tex
 
+\linespread{1.15}\selectfont\setlength{\parskip}{5pt}
 \section{Introduction}
 
 TileFlow OS distributes image operations across Linux processes and recovers work when a
@@ -11,6 +12,12 @@ We built the server, scheduler, worker pool and image file system in C++17. A br
 pixels already saved and the history of each attempt. The key distinction is between trying a
 tile and committing its result. More than one attempt may run, but a tile contributes to the
 finished image only once.
+
+\begin{recording}{The preview follows urgent job 83, then returns to the unfinished grayscale job.}
+\filmshot{.322}{shot-0355}{152bp 4bp 419bp 284bp}{Normal \#81}{00:35.5}%
+\hfill\filmshot{.322}{shot-0400}{152bp 33bp 419bp 255bp}{Urgent \#83}{00:40.0}%
+\hfill\filmshot{.322}{shot-0420}{152bp 33bp 419bp 255bp}{Back to \#81}{00:42.0}%
+\end{recording}
 
 \subsection{Project scope and contributions}
 
@@ -34,3 +41,5 @@ memory replacement, synchronization and deadlock.
 We shared requirements analysis, design review, testing and documentation. Each member reviewed
 the interface between their module and the rest of the system. The tests in this report use
 revision 897cc99.
+
+\clearpage\linespread{1.26}\selectfont\setlength{\parskip}{8pt}

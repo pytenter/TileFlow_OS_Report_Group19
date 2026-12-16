@@ -1,40 +1,50 @@
-# TileFlow OS · 第 19 组课程设计报告
+# TileFlow OS · 第 19 组操作系统课程设计报告
 
-[查看报告 PDF](preview/TileFlow_OS_Report_Group19.pdf) · [LaTeX 主文件](main.tex) · [流程图绘制说明](figure-source/README.md)
+[查看第四版 PDF](preview/TileFlow_OS_Report_Group19.pdf) · [下载 LaTeX 工程](https://github.com/pytenter/TileFlow_OS_Report_Group19/archive/refs/heads/main.zip) · [打开主文件](main.tex)
 
-## 在 Overleaf 中使用
+本仓库收录 TileFlow OS 的英文课程设计报告。报告以图像分块处理为例，介绍 Linux 多进程协作、六种调度策略、自建文件系统和故障恢复，并给出运行步骤与实验结果。[系统实现和运行说明](https://github.com/genius-horse/tileflow-os)在项目仓库中。
 
-1. 在 Overleaf 选择“新建项目”中的“上传项目”，直接上传 ZIP 文件。
-2. 把主文件设为根目录的 `main.tex`，编译器选择 **XeLaTeX**。
-3. 重新编译后即可预览、下载 PDF。封面课程编号沿用原稿的空白栏，按需填写。
+## 第四版看点
 
-## 新增流程图
+第四版在前 3 章加入 **5 组实机画面**，共用到 12 帧视频截图。报告仍为 33 页，包含封面、教师评语页和 31 页正文。下表的 PDF 页码从封面算起，视频时间从本次演示录像开头算起。
 
-第 2 章新增 8 张英文矢量图。流程图使用独立的 Diagram 编号，保留原有 Figure 1–16 和 Table 1–17。diagrams/ 已包含完整 PDF 插图，可直接在 Overleaf 使用 XeLaTeX 编译。
+| 章节 | PDF 页码 | 视频时间 | 观察重点 |
+| --- | --- | --- | --- |
+| [第 1 章 · 引言](chapters/01-introduction.tex) | 3 | 00:35.5–00:42.0 | 预览从普通任务 81 切到高优任务 83，随后回到任务 81 |
+| [2.4 · 工作进程](chapters/02-implementation.tex) | 7 | 00:14.0–00:18.9 | 管理员终止一个工作进程后，只有第一个槽位的 PID 发生变化 |
+| [2.9 · 故障恢复](chapters/02-implementation.tex) | 12 | 01:06.6–01:31.5 | 主服务重启后恢复四个工作进程，任务 85 保留 10 个图块并补算其余 20 个 |
+| [2.12 · 运行监控](chapters/02-implementation.tex) | 15 | 01:07.2 | 同一帧中的四条进程时间线和两条就绪队列，可对照查看派发情况 |
+| [3.2 · 启动服务](chapters/03-execution.tex) | 16 | 00:00.0–00:03.3 | 从三个账户中选择 Alice，进入调度台并找到运行样例的入口 |
 
-在 chapters/02-implementation.tex 中修改 \processdiagram 的图注。图形、颜色、箭头和图内文字在 figure-source/render.py 中编辑。重新生成方法见 figure-source/README.md。无需重新绘图也能编译报告。
+这些截图来自一段约 3 分 7 秒的演示录像。[第 4 章](chapters/04-results.tex)还引用了其他答辩录像和独立验收测试。核对任务号、进程号和耗时时，请使用同一次运行的记录。
 
-## 页脚与表格
+## 编译报告
 
-- 封面和教师评语页不显示页码。正文从第 1 页开始，右下角显示当前页与正文总页数，封面和评语页不计入总数。
-- 页脚随 metadata.tex 中的课程名和组号更新。增删内容后需编译两次，刷新正文总页数。
-- 正文中每张表的题名放在 ReportTable 的第一个参数里，编号自动生成。表格数据行之间用 \rowdivider 分隔。
+**Overleaf**　下载上方的 ZIP，在 Overleaf 中选择“新建项目 → 上传项目”。确认主文件为 `main.tex`，编译器为 **XeLaTeX**。工程已包含所需截图和矢量图，编译时无需原视频或 Python。
 
-## 修改报告
+**本地编译**　安装 TeX Live 或 MacTeX，进入 `main.tex` 所在目录，运行两次 XeLaTeX 以更新书签和正文总页数。
 
-- metadata.tex 管理封面信息。将 \newcommand{\courseID}{} 的最后一对花括号填入课程编号即可。
-- frontmatter.tex 包含学校封面和教师评语表。
-- chapters/ 下的四个文件依次对应引言、实现、运行说明、实验结果。
-- figures/ 保存校徽、校名和原稿中的 16 张插图。图注在对应章节的 \reportfigure 命令中修改。
-- layout.tex 统一设置字体、页边距、表格、代码和图注样式。
-- 表格内容可以直接在章节文件中修改。每行用 & 分列，用 \\ 换行，百分号写作 \%。
-- 原稿按小节分页的地方使用了 \clearpage。增删较多内容时可以按需调整。
+```sh
+xelatex -interaction=nonstopmode -halt-on-error main.tex
+xelatex -interaction=nonstopmode -halt-on-error main.tex
+```
 
-## 本地编译
+本地输出为 `main.pdf`。检查排版后，如需同步仓库预览，请用它更新 [preview/TileFlow_OS_Report_Group19.pdf](preview/TileFlow_OS_Report_Group19.pdf)。
 
-使用带 XeLaTeX 的 TeX Live 或 MacTeX。在解压后的工程根目录运行两次下列命令，生成 main.pdf 并更新 PDF 书签。
+预览版使用 Times New Roman 和宋体（Songti SC）。完整 TeX Live 环境会优先使用 TeX Gyre Termes 和 Fandol 宋体。字体不同可能使分页略有变化。
 
-    xelatex -interaction=nonstopmode -halt-on-error main.tex
-    xelatex -interaction=nonstopmode -halt-on-error main.tex
+## 编辑指南
 
-预览版在 macOS 上使用 Times New Roman 和宋体（Songti SC）生成。完整 TeX Live 优先使用 TeX Gyre Termes 和 Fandol 宋体。精简安装可补装 tex-gyre、fandol 和 adobemapping。缺少相应字体时，工程会尝试使用系统已安装的 Times New Roman 以及宋体或 Noto Serif CJK SC 等中文字体，分页可能略有变化。部分 PDF 提取工具读取 Fandol 中文时会出现乱码，如需复制封面中文可直接从 metadata.tex 获取。
+| 修改内容 | 文件与方法 |
+| --- | --- |
+| 封面信息 | [metadata.tex](metadata.tex) 管理组号、姓名、课程和日期。课程编号沿用原稿的空白栏，可在 `\newcommand{\courseID}{}` 的最后一对花括号中填写。 |
+| 封面和评语页 | [frontmatter.tex](frontmatter.tex) 控制前两页。正文从第 1 页开始编号。 |
+| 正文与表格 | [chapters/](chapters/) 按章节组织。`ReportTable` 的第一个参数是表题，正文表格自动编号。 |
+| 视频关键帧 | [frames/README.md](frames/README.md) 记录时间点和裁切坐标。`\filmshot` 控制宽度、图片、裁切、英文标题和时间。 |
+| 8 张矢量流程图 | [diagrams/](diagrams/) 保存成图。修改 [绘图源码](figure-source/render.py) 后按[绘制说明](figure-source/README.md)重新生成。图注由 `\processdiagram` 控制。 |
+| 16 张原图和校标 | [figures/](figures/) 保存原始素材。使用 `\reportfigure` 修改正文图注。 |
+| 版式和页脚 | [layout.tex](layout.tex) 设置字体、页边距、图注与表格样式。更新内容后检查 `\clearpage` 前后的分页。 |
+
+图表按 Diagram 1–8、Figure 1–16 和 Table 1–17 分别编号。视频画面用时间戳标识，保留原有图表引用。
+
+[对照第三版](https://github.com/pytenter/TileFlow_OS_Report_Group19/tree/ef28cc1d0b48adad3e7c3821b922c2e3d1ba0375)

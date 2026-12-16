@@ -111,12 +111,19 @@ is blur.
 
 \clearpage
 
+\begingroup\linespread{1.15}\selectfont\setlength{\parskip}{6pt}
 \subsection{Worker processes and communication}
 
 The coordinator creates one connected pair of Unix stream sockets per worker. It launches the
 same executable with posix\_spawn in worker mode and maps the child endpoint to descriptor 3.
 The parent retains the other endpoint and closes its copy of the child side. Each child limits
 OpenCV to one computation thread.
+
+\begin{recording}{PID 4096522 replaces PID 4095027. The other three worker PIDs stay the same.}
+\filmshot{.320}{shot-0140}{538bp 52bp 32bp 293bp}{Four workers}{00:14.0}%
+\hfill\filmshot{.320}{shot-0165}{272bp 118bp 264bp 209bp}{Confirm stop}{00:16.5}%
+\hfill\filmshot{.320}{shot-0189}{538bp 24bp 32bp 321bp}{New worker}{00:18.9}%
+\end{recording}
 
 \begin{ReportTable}{Messages exchanged between the coordinator and workers}%
   {4}{L{0.210}L{0.790}}
@@ -149,6 +156,7 @@ on a complete matching reply with valid dimensions
 Persisting a dispatch before sending it gives restart code a record of work that may be
 missing. The extra write increases dispatch cost. We measure that cost as part of the service
 in the scheduling experiment.
+\par\endgroup
 
 \clearpage
 
@@ -316,7 +324,7 @@ earlier failure if the disk ran out of space before the last error could be reco
 
 \clearpage
 
-\begingroup\linespread{1.2}\selectfont
+\begingroup\linespread{1.08}\selectfont\setlength{\parskip}{4pt}
 \subsection{Recovery beyond a single worker}
 
 A worker sets a parent-death signal with prctl and checks the identity of the peer that created
@@ -330,6 +338,12 @@ requests. An administrator can start a controlled crash and see the old and new 
 A separate notification credential lets other users follow the interruption without obtaining
 administrative rights.
 
+\begin{recording}{After the crash, job 85 kept 10 tiles and completed the remaining 20.}
+\filmshot{.316}{shot-0666}{21bp 238bp 525bp 119bp}{Restart pending}{01:06.6}%
+\hfill\filmshot{.316}{shot-0759}{21bp 86bp 525bp 271bp}{Workers active}{01:15.9}%
+\hfill\filmshot{.345}{shot-0915}{387bp 27bp 54bp 300bp}{Job \#85}{01:31.5}%
+\end{recording}
+
 \textbf{Backups.} The controller stops the service to obtain exclusive access, creates a
 consistent copy and records its SHA-256 digest. A read-only inspection lists the jobs and
 previews up to four original images without starting them. Administrators can name and delete
@@ -340,6 +354,7 @@ set and separates removed, recovered, changed and retained jobs. Restoration fir
 current state, validates a staged replacement and swaps it into place. A health check confirms
 that the service responds again. Remaining image work can continue after that check.
 
+\renewcommand{\diagramwidth}{0.88\linewidth}
 \processdiagram{06-restore}
   {The controller saves the current disk before installing a snapshot.}
 
@@ -423,6 +438,7 @@ unsafe trial means completion cannot be guaranteed under the stated maximum clai
 
 \clearpage
 
+\begingroup\linespread{1.14}\selectfont\setlength{\parskip}{5.5pt}
 \subsection{Observing the running system}
 
 The dashboard starts with a full snapshot. Each later request includes the service epoch and
@@ -435,6 +451,11 @@ poll less frequently.
 distinguishes queued, active, completed and retried regions. The user can compare against the
 source, inspect history and return to live tracking. Previews may use JPEG. Verification and
 download use the saved PNG.
+
+\begin{recording}{With 17 urgent and 85 normal tiles waiting, all four lanes show work on job 85.}
+\filmshot{.620}{shot-0672}{14bp 134bp 407bp 253bp}{Worker timeline}{01:07.2}%
+\hfill\filmshot{.364}{shot-0672}{450bp 389bp 160bp 10bp}{Ready queues}{01:07.2}%
+\end{recording}
 
 Each process lane shows attempt intervals. Selecting a failed interval reveals the
 corresponding tile and its next attempt. Dispatch records include the queue lengths and policy
@@ -458,3 +479,4 @@ includes transport and waiting, so it cannot establish continuous CPU use.
 
 The process view retains 30 recent samples. The backend shares samples for at least one second.
 New processes need two samples before a CPU percentage can be calculated.
+\par\endgroup
