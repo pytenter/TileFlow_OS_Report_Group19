@@ -92,3 +92,16 @@
 }
 \newcommand{\rowdivider}{\noalign{\vskip 2.5pt}\arrayrulecolor{Rule!55}\midrule\arrayrulecolor{Rule}\noalign{\vskip 2.5pt}}
 \newcommand{\thcell}[1]{\textcolor{Ink}{\textbf{#1}}}
+
+% The explanatory diagrams have their own counter. Original evidence figures keep their IDs.
+\newcounter{diagram}
+\newcommand{\processdiagram}[2]{%
+  \par\addvspace{3pt}\noindent
+  \begin{minipage}{\linewidth}
+    \centering
+    \refstepcounter{diagram}\label{diagram:#1}%
+    \includegraphics[width=\linewidth]{diagrams/#1.pdf}\par
+    \vspace{4pt}%
+    {\small\color{Ink}\textbf{Diagram \thediagram.}\ \textit{#2}\par}%
+  \end{minipage}\par\addvspace{3pt}%
+}

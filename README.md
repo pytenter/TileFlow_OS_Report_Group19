@@ -1,10 +1,18 @@
 # TileFlow OS · 第 19 组课程设计报告
 
+[查看报告 PDF](preview/TileFlow_OS_Report_Group19.pdf) · [LaTeX 主文件](main.tex) · [流程图绘制说明](figure-source/README.md)
+
 ## 在 Overleaf 中使用
 
 1. 在 Overleaf 选择“新建项目”中的“上传项目”，直接上传 ZIP 文件。
 2. 把主文件设为根目录的 `main.tex`，编译器选择 **XeLaTeX**。
 3. 重新编译后即可预览、下载 PDF。封面课程编号沿用原稿的空白栏，按需填写。
+
+## 新增流程图
+
+第 2 章新增 8 张英文矢量图。流程图使用独立的 Diagram 编号，保留原有 Figure 1–16 和 Table 1–17。diagrams/ 已包含完整 PDF 插图，可直接在 Overleaf 使用 XeLaTeX 编译。
+
+在 chapters/02-implementation.tex 中修改 \processdiagram 的图注。图形、颜色、箭头和图内文字在 figure-source/render.py 中编辑。重新生成方法见 figure-source/README.md。无需重新绘图也能编译报告。
 
 ## 页脚与表格
 

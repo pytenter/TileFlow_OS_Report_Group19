@@ -29,12 +29,16 @@ even while the C++ process restarts.
 
 \clearpage
 
+\begingroup\linespread{1.19}\selectfont
 \subsection{Job admission and state ownership}
 
 We first check the file signature and a 24 MiB upload limit. The decoder admits up to
 16,777,216 pixels. Under the scheduler mutex the server checks the eight-job active limit and
 estimates the blocks and inodes still needed by existing work and the new job. This prevents
 two concurrent submissions from spending the same admission allowance.
+
+\processdiagram{01-admission}
+  {The coordinator saves the manifest before queuing the tiles.}
 
 \begin{ReportTable}{Records used to track jobs and worker assignments}%
   {6}{L{0.232}L{0.389}L{0.379}}
@@ -60,9 +64,11 @@ objects where possible.
 counters. A separate lock serializes access to the image file system. Work on pixels runs in
 other processes. For an already completed job the verification routine checks access under the
 scheduler lock, then reads immutable files through the disk interface.
+\endgroup
 
 \clearpage
 
+\begingroup\linespread{1.16}\selectfont
 \subsection{Partitioning and boundary pixels}
 
 A tile is a rectangle with an origin and an actual size. For an image of width W, height H and
@@ -81,6 +87,9 @@ image.
   1025 × 769 & 256 & 5 × 4 & 1 × 1 \\
 \end{ReportTable}
 
+\processdiagram{02-tile-border}
+  {The blur reads across tile boundaries but writes only the core.}
+
 \textbf{Point operations.} OpenCV decodes a three-channel image in BGR order. Grayscale uses a
 luminance conversion and expands the result to three channels for the common transport format.
 Inversion complements each channel. Neither operation needs adjacent source pixels.
@@ -98,6 +107,7 @@ original partition.
 The 1 × 1 corner of the 1025 × 769 image is a useful boundary test. Assuming a full square
 there would overrun both dimensions. The last tile still needs its neighbors when the operation
 is blur.
+\endgroup
 
 \clearpage
 
@@ -142,11 +152,15 @@ in the scheduling experiment.
 
 \clearpage
 
+\begingroup\linespread{1.16}\selectfont
 \subsection{Choosing the next tile}
 
 The scheduler gathers one candidate per job with queued work. It uses the earliest queued item
 to break cost ties. Once it selects a job, it removes that job’s first waiting tile. Linux
 independently decides when each runnable process gets CPU time.
+
+\processdiagram{03-dispatch}
+  {The next free worker takes an urgent tile in the trace from Section 4.3.}
 
 \begin{ReportTable}{Dispatch rules for the six scheduling policies}%
   {4}{L{0.217}L{0.783}}
@@ -173,9 +187,11 @@ elapsed time or model encoding, communication and storage costs.
 in MLFQ. The administrator can switch policy at runtime. This resets the selector’s bookkeeping
 and leaves existing assignments alone. Restart restores the launch policy. The course
 demonstration uses Priority.
+\endgroup
 
 \clearpage
 
+\begingroup\linespread{1.14}\selectfont
 \subsection{Worker failure and single commitment}
 
 A busy worker may exit after a stop request from the administrator or a signal from a Linux
@@ -186,6 +202,9 @@ may have changed tasks while the confirmation dialog was open.
 before the parent reaps it. The coordinator checks for a readable final message before
 collecting the child. A valid reply may therefore finish a tile even when its worker is already
 exiting.
+
+\processdiagram{04-worker-exit}
+  {A worker exit can trigger a retry without counting a tile twice.}
 
 \begin{ReportTable}{Coordinator actions after a worker exits}%
   {4}{L{0.290}L{0.710}}
@@ -210,6 +229,7 @@ and saves final.png. Only a successful final write changes the job to done.
 The main control loop polls the worker descriptors, checks for exits and fills vacant slots
 before scheduling more work. A slot whose replacement fails to start can be retried on the next
 pass. Other slots remain available.
+\endgroup
 
 \clearpage
 
@@ -255,6 +275,7 @@ the bitmap at 129 and the data region at 130. Those offsets depend on capacity.
 
 \clearpage
 
+\begingroup\linespread{1.15}\selectfont
 \subsection{Durable replacement and crash recovery}
 
 An in-place overwrite can destroy the previous version before its replacement is complete. Our
@@ -285,12 +306,17 @@ an attempt still marked running. A matching file means that the tile committed b
 manifest checkpoint. Without that file the server closes the interrupted attempt and queues the
 missing tile. Its observed end time is an upper bound recorded at restart.
 
+\processdiagram{05-recovery}
+  {Saved files determine how an active job resumes after journal recovery.}
+
 If every tile exists but the final file is missing, an active job can proceed directly to
 assembly. A saved final file establishes completion. The active marker also helps identify an
 earlier failure if the disk ran out of space before the last error could be recorded.
+\endgroup
 
 \clearpage
 
+\begingroup\linespread{1.2}\selectfont
 \subsection{Recovery beyond a single worker}
 
 A worker sets a parent-death signal with prctl and checks the identity of the peer that created
@@ -314,12 +340,17 @@ set and separates removed, recovered, changed and retained jobs. Restoration fir
 current state, validates a staged replacement and swaps it into place. A health check confirms
 that the service responds again. Remaining image work can continue after that check.
 
+\processdiagram{06-restore}
+  {The controller saves the current disk before installing a snapshot.}
+
 A single worker exit leaves the other clients connected. A restart or a full backup can briefly
 interrupt everyone. A rollback can also reverse another user’s work. We use isolated images for
 these experiments and keep image copies separate from the running data directory.
+\endgroup
 
 \clearpage
 
+\begingroup\linespread{1.15}\selectfont
 \subsection{Storage locality and virtual memory}
 
 \textbf{File block cache.} A hash table maps a block number to a node in a doubly linked list.
@@ -331,6 +362,9 @@ The server defaults to 64 slots. The lab creates single-block files on a tempora
 performs actual reads with two independently chosen capacities from 0 to 32. It checks the
 bytes and captures the cache before and after each read. Zero disables caching. These counters
 measure requests to the image layer. Linux may satisfy those requests from its own page cache.
+
+\processdiagram{07-lru}
+  {An illustrative read sequence with two initially empty LRU caches.}
 
 \textbf{Page replacement.} A separate C++ model takes 1–64 references to pages 0–999. Each side
 begins with 1–8 empty frames. A miss in a free frame counts as a fault without eviction. A
@@ -352,9 +386,11 @@ write marks the page dirty. Evicting a dirty page counts one writeback.
 The model computes the step history and all 32 policy and capacity combinations with the same
 transition function. OPT supplies a lower bound on faults for a known trace. Actual Linux page
 fault counters are observed separately.
+\endgroup
 
 \clearpage
 
+\begingroup\linespread{1.21}\selectfont
 \subsection{Threads and shared resources}
 
 \textbf{Bounded buffer.} Producer and consumer threads share five slots, a count and two
@@ -380,6 +416,10 @@ and retries. In the three-thread case T3 rolls back and the completion order is 
 finds a thread whose remaining needs can be satisfied, simulates its completion and releases
 its holdings. The grant becomes real only if this process can finish every remaining thread. An
 unsafe trial means completion cannot be guaranteed under the stated maximum claims.
+
+\processdiagram{08-deadlock}
+  {The same resource claims illustrate recovery and avoidance.}
+\endgroup
 
 \clearpage
 
