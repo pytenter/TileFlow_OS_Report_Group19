@@ -11,7 +11,7 @@ The Linux server authenticates the caller, validates the request and returns a j
 Closing a tab leaves execution under server control.
 
 \reportfigure{133mm}{figures/01-architecture.png}
-  {Browser, server, worker and storage interfaces from defense slide 2.}
+  {Browser, server, worker and storage interfaces from defense slide 2 \src{9}.}
 
 \textbf{Two roles across three accounts.} Alice and Bob can submit normal or urgent work,
 inspect their own tiles, download results and remove finished jobs they own. The administrator
@@ -90,7 +90,7 @@ image.
 \processdiagram{02-tile-border}
   {The blur reads across tile boundaries but writes only the core.}
 
-\textbf{Point operations.} OpenCV decodes a three-channel image in BGR order. Grayscale uses a
+\textbf{Point operations.} OpenCV \src{5} decodes a three-channel image in BGR order. Grayscale uses a
 luminance conversion and expands the result to three channels for the common transport format.
 Inversion complements each channel. Neither operation needs adjacent source pixels.
 
@@ -281,6 +281,33 @@ active jobs and leaves existing offline snapshots intact.
 In our separate 16 MiB storage test the superblock was at block 0. The inode table began at 1,
 the bitmap at 129 and the data region at 130. Those offsets depend on capacity.
 
+
+\clearpage
+\begingroup\linespread{1.18}\selectfont\setlength{\parskip}{7pt}
+\pdfbookmark[3]{Tracing a file from its inode to the allocation bitmap}{detail-address}
+\subsubsection*{Tracing a file from its inode to the allocation bitmap}
+
+The 16 MiB Linux test image contains 4,096 blocks of 4 KiB each. After reserving the
+superblock, inode table and bitmap, 3,966 blocks remained for files, directories and
+indexes. The first row below gives physical block numbers. The widths are schematic.
+
+\processdiagram{05-addresses}{Address translation for the original upload in the 16 MiB storage test.}
+
+\textbf{Which block holds byte 49,152?} Starting at byte zero, divide the offset by
+4,096. The quotient is 12 and the remainder is zero. The first twelve file blocks use
+direct pointers, so this byte starts the first indirectly addressed block. Entry zero
+in the index gives physical block 146.
+
+\textbf{What does the bitmap prove?} Bit 146 of the allocation map is set. This confirms
+that the block is in use. The pointer chain from inode 4 identifies which file owns it.
+A search for the next occupied bit would lose that information.
+
+\textbf{Independent check.} The storage test read the raw image and matched the first
+32 addresses with the inspector. It also counted allocated bits in all 95 displayed
+ranges, finding 305 occupied data-region blocks. These counts cover the whole image.
+The 395,968-byte source itself needs 97 payload blocks and one index block \src{7}.
+\par\endgroup
+
 \clearpage
 
 \begingroup\linespread{1.15}\selectfont
@@ -314,7 +341,7 @@ an attempt still marked running. A matching file means that the tile committed b
 manifest checkpoint. Without that file the server closes the interrupted attempt and queues the
 missing tile. Its observed end time is an upper bound recorded at restart.
 
-\processdiagram{05-recovery}
+\processdiagram{06-recovery}
   {Saved files determine how an active job resumes after journal recovery.}
 
 If every tile exists but the final file is missing, an active job can proceed directly to
@@ -355,7 +382,7 @@ current state, validates a staged replacement and swaps it into place. A health 
 that the service responds again. Remaining image work can continue after that check.
 
 \renewcommand{\diagramwidth}{0.88\linewidth}
-\processdiagram{06-restore}
+\processdiagram{07-restore}
   {The controller saves the current disk before installing a snapshot.}
 
 A single worker exit leaves the other clients connected. A restart or a full backup can briefly
@@ -378,10 +405,10 @@ performs actual reads with two independently chosen capacities from 0 to 32. It 
 bytes and captures the cache before and after each read. Zero disables caching. These counters
 measure requests to the image layer. Linux may satisfy those requests from its own page cache.
 
-\processdiagram{07-lru}
+\processdiagram{08-lru}
   {An illustrative read sequence with two initially empty LRU caches.}
 
-\textbf{Page replacement.} A separate C++ model takes 1–64 references to pages 0–999. Each side
+\textbf{Page replacement.} A separate C++ model \src{4} takes 1–64 references to pages 0–999. Each side
 begins with 1–8 empty frames. A miss in a free frame counts as a fault without eviction. A
 write marks the page dirty. Evicting a dirty page counts one writeback.
 
@@ -432,7 +459,7 @@ finds a thread whose remaining needs can be satisfied, simulates its completion 
 its holdings. The grant becomes real only if this process can finish every remaining thread. An
 unsafe trial means completion cannot be guaranteed under the stated maximum claims.
 
-\processdiagram{08-deadlock}
+\processdiagram{09-deadlock}
   {The same resource claims illustrate recovery and avoidance.}
 \endgroup
 
@@ -479,4 +506,40 @@ includes transport and waiting, so it cannot establish continuous CPU use.
 
 The process view retains 30 recent samples. The backend shares samples for at least one second.
 New processes need two samples before a CPU percentage can be calculated.
+\par\endgroup
+
+\clearpage
+\begingroup\linespread{1.16}\selectfont\setlength{\parskip}{7pt}
+\subsection{Concurrency and data consistency}
+
+A job can receive a worker reply while another client submits an image or requests a
+stop. The coordinator checks the assignment and the disk layer saves the tile. Only then
+does the coordinator increment the completion count.
+
+\begin{ReportTable}{Consistency checks at each change of ownership}%
+  {6}{L{.23}L{.412}L{.358}}
+  \thcell{Risk} & \thcell{Protection} & \thcell{Observable result} \\
+  \midrule\noalign{\vskip 2.5pt}
+  Concurrent submissions & Under the scheduler mutex, check space and active jobs before admitting another job. & Job IDs stay distinct. A second request sees the first reservation. \\
+  \rowdivider
+  Overlapping assignments & Bind the job, tile and attempt to one worker slot before sending the patch. & A busy slot holds one assignment until completion or cleanup. \\
+  \rowdivider
+  Late or invalid reply & Match the attempt ID, dimensions and byte count to the active assignment. & A stale or incomplete message cannot increment the saved count. \\
+  \rowdivider
+  Exit during delivery & Check for a complete final reply, reap the child and close its socket. & Only unfinished work returns to the queue. Other workers continue. \\
+  \rowdivider
+  Interrupted file update & Serialize changes, write new blocks and commit a metadata journal before replay. & Recovery can replay a committed update after interruption. \\
+  \rowdivider
+  Failed final write & Publish completion only after saving the assembled PNG. & Even a job with 12 of 12 saved tiles can fail without a download. \\
+  \rowdivider
+  Coordinator exit & A child arms a parent-death signal and checks its peer. The new server scans the image. & The new pool resumes missing work from the stored job records. \\
+\end{ReportTable}
+
+\textbf{Why two identifiers matter.} A job ID and tile index name a region of output.
+An attempt ID names one execution of that region. After a retry, a higher attempt
+number is expected. A second contribution to the same output region would be an error.
+
+\textbf{Where to inspect the implementation.} In revision 897cc99 \src{3}, follow the slot
+and reply checks in \texttt{src/service.cpp}, child communication in \texttt{src/worker.cpp}
+and metadata transactions in \texttt{src/disk.cpp}. Section \slink{4.4} follows a real retry.
 \par\endgroup

@@ -40,7 +40,7 @@ The state transfer test also compared an idle delta with a full response. The sa
 produced 898 bytes for the delta and 6,971 for the full record. The browser must still request
 a complete view if its event history falls behind.
 
-\processdiagram{13-state-transfer}{Response sizes in the idle dashboard test.}
+\processdiagram{14-state-transfer}{Response sizes in the idle dashboard test.}
 \par\endgroup
 
 \clearpage
@@ -76,7 +76,7 @@ The account test made direct requests as Bob for Alice’s result and tile. The 
 HTTP 404. An unauthenticated state query returned 401. These checks exercise the service even
 if a caller bypasses browser controls.
 
-\processdiagram{14-access}{Direct requests test account isolation and authentication.}
+\processdiagram{15-access}{Direct requests test account isolation and authentication.}
 
 \par\endgroup
 
@@ -147,7 +147,7 @@ from acceptance.json.
   Saved result & Event 98 & Event 99 \\
 \end{ReportTable}
 
-\processdiagram{15-retries}{Event numbers trace each tile from worker exit to a single save.}
+\processdiagram{16-retries}{Event numbers trace each tile from worker exit to a single save.}
 
 Both tiles returned at their original normal priority. The delays before events 92 and 94
 reflect their positions behind other waiting work. A replacement process can receive a
@@ -170,6 +170,40 @@ comparison uses the decoded PNG dimensions and channel values.
 
 The exit at event 20 opened a slot for PID 2569473 at event 22. That replacement was itself
 interrupted at event 24. Events 92 and 94 record dispatches to different workers. Events 98 and 99 confirm that both tiles were saved.
+\par\endgroup
+
+
+\clearpage
+\begingroup\linespread{1.18}\selectfont\setlength{\parskip}{7pt}
+\pdfbookmark[3]{Why tile 6 waited over six seconds for a retry}{detail-timing}
+\subsubsection*{Why tile 6 waited over six seconds for a retry}
+
+In the integration test, the administrator stopped PID 2569392 while it was working
+on job 1, tile 6. The coordinator returned that tile to the normal queue immediately.
+It received a second dispatch 6,209 ms later. The event numbers below come from
+\texttt{events.csv} \src{7}. Time zero is the first worker launch in that file.
+
+\processdiagram{17-timing}{The upper row gives event order. The lower bar shows elapsed time to scale.}
+
+\begin{ReportTable}{Attempt records for job 1, tile 6, in milliseconds from the same origin}%
+  {10}{L{.16}L{.215}R{.16}R{.16}L{.305}}
+  \thcell{Attempt} & \thcell{PID} & \thcell{Start} & \thcell{End} & \thcell{Outcome} \\
+  \midrule\noalign{\vskip 2.5pt}
+  8 & 2569392 & 1,165 & 1,205 & Worker exited \\
+  \rowdivider
+  42 & 2569474 & 7,369 & 8,110 & Result accepted \\
+\end{ReportTable}
+
+\textbf{Queue position.} At event 19, 34 normal tiles were waiting, including tile 6.
+When the worker exited, the scheduler placed tile 6 behind the other 33. Event 92
+shows two normal tiles waiting just before the retry. Those two were the interrupted
+tiles, 6 and 7. Waiting accounted for 89.1\% of the 6,965 ms from first dispatch to commit.
+
+\textbf{Two sets of timestamps.} The attempt record starts when the coordinator reserves
+the slot. It emits a dispatch event later, after saving the assignment. On the return
+path, the attempt ends when the reply arrives. The commit event follows the disk write.
+For attempt 42 the last two timestamps differ by 50 ms. The 746 ms from dispatch to
+commit therefore includes work outside the image filter.
 \par\endgroup
 
 \clearpage
@@ -243,6 +277,50 @@ The fourth defense video shows another file, job 79 with inode 4893. An image ti
 computation. Its encoded size determines how many storage blocks are required.
 \par\endgroup
 
+
+\clearpage
+\begingroup\linespread{1.16}\selectfont\setlength{\parskip}{6pt}
+\pdfbookmark[3]{Can a deleted file give all its space back?}{detail-reuse}
+\subsubsection*{Can a deleted file give all its space back?}
+
+We created a fresh 16 MiB image and an empty directory, \texttt{/jobs/1}. The probe
+wrote the 635,084 bytes of \texttt{web/demo.png} as \texttt{source}, deleted it and
+wrote the same bytes as \texttt{copy}. The two names distinguish a fresh allocation
+from an overwrite. All counts below come from the disk module \src{8}.
+
+\begin{ReportTable}{Allocation counters after each completed operation}%
+  {8}{L{.422}R{.193}R{.192}R{.193}}
+  \thcell{Operation} & \thcell{Free blocks} & \thcell{Free inodes} & \thcell{File inode} \\
+  \midrule\noalign{\vskip 2.5pt}
+  Create empty directory & 3,964 & 4,093 & --- \\
+  \rowdivider
+  Write source & 3,806 & 4,092 & 3 \\
+  \rowdivider
+  Delete source & 3,964 & 4,093 & --- \\
+  \rowdivider
+  Write copy & 3,806 & 4,092 & 3 \\
+  \rowdivider
+  Reopen and read copy & 3,806 & 4,092 & 3 \\
+  \rowdivider
+  Delete copy & 3,964 & 4,093 & --- \\
+\end{ReportTable}
+
+\processdiagram{18-reuse}{Block accounting when the test file is the only entry in its directory.}
+
+\textbf{Why 158 blocks?} Dividing the size by 4,096 and rounding up gives 156 payload
+blocks. Twelve addresses fit in the inode. The remaining 144 require one index block.
+Adding the first name to the empty directory also allocates a directory block.
+
+\textbf{What survived reopening?} Deletion cleared the payload and index bits.
+The next write reused the same inode, index and all 156 payload addresses. After
+reopening, the old name was absent and every byte of the copy matched the input.
+Deleting the copy returned both counters to their starting values.
+
+\textbf{Scope.} This supplementary macOS test exercised the C++ disk module in isolation.
+The Linux disk suite separately checked allocation failure, inode exhaustion and reuse.
+The server-level cleanup test also confirmed that active jobs were protected \src{7}.
+\par\endgroup
+
 \clearpage
 
 \begingroup\linespread{1.13}\selectfont\setlength{\parskip}{6pt}
@@ -295,7 +373,7 @@ The server warns at 80 percent usage and pauses new submissions at 95 percent. T
 after admission we used a separate 8 MiB image and filled space offline. Both runs preserved
 the SHA-256 of an earlier completed file.
 
-\processdiagram{16-disk-limits}{Two separate disk failures prevent publication of the final image.}
+\processdiagram{19-disk-limits}{Two separate disk failures prevent publication of the final image.}
 
 \begin{ReportTable}{Job state after the disk fills up}%
   {6}{L{0.278}L{0.227}L{0.495}}
@@ -341,7 +419,7 @@ disabled. The order of policies changed between rounds.
 
 \begin{ReportTable}{Median scheduling times in milliseconds}%
   {14}{L{0.174}R{0.133}R{0.138}R{0.135}R{0.145}R{0.138}R{0.137}}
-  \thcell{Policy} & \thcell{Urgent\newline wait} & \thcell{Urgent\newline total} & \thcell{Large\newline normal} & \thcell{Small\newline normal} & \thcell{Mean} & \thcell{Batch} \\
+  \label{tab:policies}\thcell{Policy} & \thcell{Urgent\newline wait} & \thcell{Urgent\newline total} & \thcell{Large\newline normal} & \thcell{Small\newline normal} & \thcell{Mean} & \thcell{Batch} \\
   \midrule\noalign{\vskip 2.5pt}
   Priority & 5 & 199 & 590 & 594 & 460.3 & 600 \\
   \rowdivider
@@ -371,13 +449,40 @@ in this workload.
 \runrow{SJF}{02:05.3}{\sourceview{frames/demo-1253.png}{84bp 220bp 63bp 175bp}}
 \vspace{3pt}
 \runrow{MLFQ}{02:08.8}{\sourceview{frames/demo-1288.png}{84bp 220bp 63bp 175bp}}
-\resultnote{\textbf{Recorded order.} Amber marks urgent work, blue the large job and green the small job. Each trace has its own scale. Table 16 uses separate runs.}
+\resultnote{\textbf{Recorded order.} Amber marks urgent work, blue the large job and green the small job. Each trace has its own scale. Table~\ref{tab:policies} uses separate runs.}
 \end{evidencepanel}
 
 The accepted 18 runs committed 3,348 tiles. We excluded an earlier batch when both queues were
 no longer populated at the required observation. We reran all policies on tmpfs without
 progress output. These timings describe a shared host with memory-backed images. They cannot
 predict physical disk throughput.
+\par\endgroup
+
+
+\clearpage
+\begingroup\linespread{1.16}\selectfont\setlength{\parskip}{7pt}
+\pdfbookmark[3]{Who benefits from the next dispatch?}{detail-policies}
+\subsubsection*{Who benefits from the next dispatch?}
+
+Each row below represents three runs with the same inputs, four workers and zero display
+delay. Panel A measures time to the urgent job's first dispatch. Panel B measures time
+to completion. Its third bar is the median of the three per-run means over all jobs \src{7}.
+
+\processdiagram{20-policies}{Median times in milliseconds. The panels use separate scales starting at zero.}
+
+\textbf{Priority favors the urgent job.} Its median wait fell from 377 ms with FIFO to
+5 ms with Priority, a 98.7\% reduction. The large normal job took 590 ms instead of
+421 ms, a 40.1\% increase. The small normal job also took 170 ms longer.
+
+\textbf{A different objective changes the choice.} SRTF matched Priority's 5 ms wait
+and completed the small normal job in 17 ms. It had the lowest mean turnaround
+(272.0 ms), although the large job took 609 ms. RR and MLFQ both achieved a 3 ms
+median urgent wait. Their urgent jobs took 305 and 294 ms to finish, respectively,
+compared with 199 ms under Priority.
+
+\textbf{How stable were the results?} SJF produced urgent waits of 166, 364 and 371 ms.
+The small job completed in 15 ms in the first run and over 400 ms in the other two.
+Three repetitions show this variation but cannot establish a universal ranking.
 \par\endgroup
 
 \clearpage
@@ -437,7 +542,7 @@ The trace is 1 2 3 4 1 2 5 1 2 3 4 5. Four frames first help at step 5. At step 
 slots hold 5, 1, 2 in physical order and 1, 2, 5 in FIFO order. The smaller queue then hits
 on pages 1 and 2 and keeps page 5 until the final read. The larger queue misses five times.
 
-\processdiagram{17-fifo}{FIFO queues (oldest first), the last five reads and total faults.}
+\processdiagram{21-fifo}{FIFO queues (oldest first), the last five reads and total faults.}
 
 \begin{evidencepanel}
 \sourceview{figures/12-frame-count.png}{0bp 94bp 0bp 0bp}
@@ -554,7 +659,7 @@ each affected tile. The disk exhaustion tests identify a separate failure bounda
 tiles have been saved. A file becomes downloadable only once assembly and final storage
 succeed.
 
-\processdiagram{18-evidence}{What a pixel match establishes for the three integration jobs.}
+\processdiagram{22-evidence}{What a pixel match establishes for the three integration jobs.}
 
 \textbf{What remains uncertain.} Timing varies with host load, compression and storage. The
 three repetitions per policy describe one workload. A smaller tile offers more opportunities to
@@ -584,35 +689,55 @@ use analytic inputs and an altered-output control.
 
 \clearpage
 
-\subsection{Sources and reproducibility}
 
-\textbf{Course specification.} South China University of Technology, Operating Systems Course
-Project Guide, Fall 2026, sections 2–7, English and Chinese editions. The supplied Course
-Design Report template determines the cover, assessment page and four chapter headings.
+\begingroup\linespread{1.13}\selectfont\setlength{\parskip}{6pt}
+\subsection{References and reproducibility}
 
-\textbf{Implementation.} Group 19, TileFlow OS, GitHub revision 897cc99. The source is
-available at
-\href{https://github.com/genius-horse/tileflow-os}{github.com/genius-horse/tileflow-os}. The
-source archive includes the CMake build, the coordinator in src/service.cpp, the worker
-protocol in src/worker.cpp and the storage implementation in src/disk.cpp. The selector is in
-include/\allowbreak{}tileflow/\allowbreak{}scheduling.hpp.
+\subsubsection*{Specification and implementation}
 
-\textbf{Algorithms.} A. S. Tanenbaum and H. Bos, Modern Operating Systems, fourth edition,
-Pearson, chapters 2–6. The project applies scheduling to image tiles, uses the page replacement
-rules in section 3.4 and models resource allocation with single-instance resources.
+\entry{1}{South China University of Technology. \emph{Operating Systems Course Project Guide}.
+Fall 2026, Sections 2--7. The course project covers parallel image processing and recovery
+from worker failure.}
 
-\textbf{Components.} OpenCV 4.2.0 supplies image codecs, color conversion and Gaussian
-filtering. The source archive retains the MIT license texts for cpp-httplib 0.67.0 and
-nlohmann/json 3.12.0. Linux provides POSIX processes, Unix sockets, file operations and process
-statistics. The optional controller uses Python, systemd and Caddy. Perfetto can read the
-exported event trace.
+\entry{2}{South China University of Technology. \emph{Course Design Report Template}.
+Course handout, 2026. The cover, assessment page and four chapter headings follow
+the supplied template.}
 
-\textbf{Demonstration frames.} The timestamped panels in Chapters 1--3 and Sections 4.8--4.10, 4.12 and 4.13 are crops from a
-separate 3-minute, 7-second recording. Times are offsets in that recording. Job and process
-IDs belong to that run and differ from those in the defense slides and acceptance tests.
+\entry{3}{Group 19. \emph{TileFlow OS} [source code]. Revision
+\href{https://github.com/genius-horse/tileflow-os/tree/897cc995890db64d5fea5110af0f1e3efafa5d75}{\texttt{897cc99}},
+2026. \href{https://github.com/genius-horse/tileflow-os}{github.com/genius-horse/tileflow-os}.
+See \texttt{src/service.cpp}, \texttt{src/disk.cpp}, \texttt{src/worker.cpp} and
+\texttt{include/tileflow/scheduling.hpp}.}
 
-\textbf{Evidence.} Figures 1–4, 8 and the left panel of Figure 9 use the Group 19 defense slides and their embedded
-recordings. Figure 5 is the blur heatmap from slide 13. The original disk and lab captures show a
-separate run of the submitted build. The test package contains the event logs, image
-comparisons, recovery records, per-trial CSV files and commands used for the independent
-checks. Timing results and demonstration screenshots refer to their respective runs.
+\entry{4}{Tanenbaum, A. S., and H. Bos. \emph{Modern Operating Systems}. 4th ed.,
+Pearson, Chapters 2--6. See Section 3.4 for page replacement.}
+
+\entry{5}{OpenCV. \emph{OpenCV}, release 4.2.0 [software]. Image codecs, color conversions
+and Gaussian filtering. The build uses the OpenCV installation on the test host.}
+
+\entry{6}{yhirose. \emph{cpp-httplib}, v0.67.0. N. Lohmann. \emph{JSON for Modern C++},
+v3.12.0. The source package includes both headers and their MIT licenses.}
+
+\subsubsection*{Test data and visual evidence}
+
+\entry{7}{Group 19. \emph{Test and Acceptance Materials} [dataset]. 16 December 2026.
+In \texttt{02\_Test\_and\_Acceptance}, see \texttt{TESTING.md}, \texttt{events.csv} and
+\texttt{checks/}. Run \texttt{python3 verify\_evidence.py} there to verify the saved
+records without launching a server.}
+
+\entry{8}{Group 19. \emph{Disk Allocation and Reuse Probe} [C++ source and CSV].
+17 December 2026. See \texttt{evidence/} in the report source package for the program,
+the measured counters and reproduction instructions.}
+
+\entry{9}{Group 19. \emph{TileFlow OS Defense} [slides and recordings]. Figures 1--4,
+8 and the left panel of Figure 9 use the slides and embedded videos. Figure 5 uses
+the heatmap on slide 13. The disk and lab captures show separate runs.}
+
+\entry{10}{Group 19. \emph{TileFlow OS Demonstration} [video, 3 min 7 s]. The timestamped
+crops in Chapters 1--3 and Sections 4.8--4.10, 4.12 and 4.13 refer to this recording.
+See \texttt{frames/README.md} for the crop coordinates and timestamps.}
+
+\textbf{Runtime dependencies.} The service uses Linux process, socket and file APIs.
+The optional controller uses Python, systemd and Caddy. Perfetto can display the
+exported trace.
+\par\endgroup

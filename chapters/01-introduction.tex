@@ -40,6 +40,48 @@ memory replacement, synchronization and deadlock.
 
 We shared requirements analysis, design review, testing and documentation. Each member reviewed
 the interface between their module and the rest of the system. The tests in this report use
-revision 897cc99.
+revision 897cc99 \src{3}. The report follows the course template \src{2}.
+
+
+\clearpage
+\begingroup\linespread{1.16}\selectfont\setlength{\parskip}{7pt}
+\subsection{Course requirements and verification}
+
+The course guide \src{1} asks for an observable scheduling decision and recovery from a busy
+worker's exit. The first six rows cover the core system. The final four cover the optional
+extensions. Follow the section links to the design and the corresponding test.
+
+\begin{ReportTable}{Course requirements and observed outcomes}%
+  {8}{L{.248}L{.117}L{.123}L{.512}}
+  \thcell{Requirement} & \thcell{Design} & \thcell{Test} & \thcell{Evidence of success} \\
+  \midrule\noalign{\vskip 2.5pt}
+  Client roles & \slink{2.1} & \slink{4.2} & Alice followed her job as Bob submitted his. Bob could not fetch Alice's result. \\
+  \rowdivider
+  Parallel workers & \slink{2.4} & \slink{4.4} & Four busy PIDs shared work. All 41 tiles committed exactly once. \\
+  \rowdivider
+  Priority dispatch & \slink{2.5} & \slink{4.3} & With 36 normal tiles waiting, the next idle worker took the one urgent tile. \\
+  \rowdivider
+  Worker recovery & \slink{2.6} & \slink{4.4} & Both an administrator stop and a terminal signal led to successful retries. \\
+  \rowdivider
+  Image correctness & \slink{2.3} & \slink{4.5} & A two-pixel border eliminated all 6,233 differing pixels on the sunset image. \\
+  \rowdivider
+  Inode storage & \slink{2.7} & \slink{4.6} & File pointers matched the bitmap. Removing the test file returned all 158 blocks. \\
+  \rowdivider
+  \textbf{LRU cache} & \slink{2.10} & \slink{4.10} & Hits rose from 48 to 99 on the same 116 reads when capacity grew by one slot. \\
+  \rowdivider
+  \textbf{Disk backup} & \slink{2.9} & \slink{4.8} & The original, backup and restored image had identical SHA-256 digests. \\
+  \rowdivider
+  \textbf{Crash recovery} & \slink{2.8} & \slink{4.7} & A restart kept four saved tiles and dispatched only the 16 still missing. \\
+  \rowdivider
+  \textbf{Policy comparison} & \slink{2.5} & \slink{4.9} & Six policies completed the same workload in three rounds with no display delay. \\
+\end{ReportTable}
+
+\textbf{How to check a result.} For the priority decision, open \texttt{events.csv} in the
+test package \src{7}. Read events 11--13 in order. For the worker exit, keep the job and tile
+fixed and follow events 19--98. The process and attempt numbers change on retry.
+
+The paging, deadlock and bounded-buffer labs in Sections \slink{4.11}--\slink{4.13} use
+separate workloads. Their counters are independent of the image jobs.
+\par\endgroup
 
 \clearpage\linespread{1.26}\selectfont\setlength{\parskip}{8pt}

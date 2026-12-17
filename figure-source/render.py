@@ -201,7 +201,7 @@ def retry():
     txt(641,196,'One saved result',19,G[0],True)
     done()
 def recovery():
-    start('05-recovery',250,'Rebuilding an active job from saved files')
+    start('06-recovery',250,'Rebuilding an active job from saved files')
     band(3,3,237,173,B,'Open image')
     icon(33,70,'disk',B[0]);txt(58,76,'Check journal',19,INK,True)
     txt(17,108,'Replay a valid,',19)
@@ -227,7 +227,7 @@ def recovery():
     done()
 
 def restore():
-    start('06-restore',346,'Restoring a disk snapshot with an independent controller')
+    start('07-restore',346,'Restoring a disk snapshot with an independent controller')
     band(3,3,244,116,B,'Administrator')
     txt(16,68,'Compare job lists.',19)
     txt(16,96,'Confirm the snapshot.',19)
@@ -254,7 +254,7 @@ def restore():
     done()
 
 def cache():
-    start('07-lru',248,'One block of difference in an LRU cache')
+    start('08-lru',248,'One block of difference in an LRU cache')
     box(3,3,854,52,S[2],S[1])
     txt(17,36,'Read order',20,B[0],True)
     chip(153,11,54,36,B,'A',19);arrow([(209,29),(241,29)])
@@ -279,7 +279,7 @@ def cache():
     done()
 
 def deadlock():
-    start('08-deadlock',410,'Resource ownership and a safe completion order')
+    start('09-deadlock',410,'Resource ownership and a safe completion order')
     band(3,3,359,342,B,'Circular wait','light')
     # Clockwise cycle. Ownership runs resource -> thread, request runs thread -> resource.
     pts=[(105,94),(258,94),(318,184),(258,274),(105,274),(47,184)]
@@ -322,7 +322,7 @@ def deadlock():
 
 # Chapter 3. These diagrams explain how to run the demonstrations.
 def build_checks():
-    start('09-build',522,'From the Linux source tree to a tested executable')
+    start('10-build',522,'From the Linux source tree to a tested executable')
     for x,p,title,body,detail in (
             (3,B,'1   Prepare','Linux and C++17','OpenCV + Python 3'),
             (298,P,'2   Configure','CMake 3.16 or newer','Release build'),
@@ -354,7 +354,7 @@ def build_checks():
     done()
 
 def launch_paths():
-    start('10-launch',399,'Disk selection and client connections')
+    start('11-launch',399,'Disk selection and client connections')
     band(3,3,236,157,B,'Disk path')
     icon(35,74,'disk',B[0]);txt(62,80,'course.img',21,B[0],True)
     txt(18,117,'Does this image',19)
@@ -382,10 +382,10 @@ def launch_paths():
     done()
 
 def demo_lanes():
-    start('11-demo',288,'Observing a priority decision with two browser tabs')
+    start('12-demo',288,'Observing a priority decision with two browser tabs')
     for x,w,t in [(160,202,'1   Start'),(389,214,'2   Insert'),(631,226,'3   Observe')]:
         mid(x+w/2,24,t,20,S[0],True)
-    for y,p,name,sub in [(39,B,'Alice','Tab 1'),(180,P,'Admin','Tab 2')]:
+    for y,p,name,sub in [(39,B,'Bob','Tab 1'),(180,P,'Admin','Tab 2')]:
         box(3,y,131,101,p[3],p[1])
         mid(68,y+44,name,22,p[0],True);mid(68,y+73,sub,18,p[0])
     for x,w,t,u,p,y in [
@@ -404,17 +404,17 @@ def demo_lanes():
     done()
 
 def benchmark_gate():
-    start('12-benchmark',167,'Checks for the scheduling measurements')
+    start('13-benchmark',167,'Checks for the scheduling measurements')
     band(3,3,229,158,B,'Test setup','light')
     mid(117,69,'6 policies × 3 trials',19,INK,True)
     mid(117,98,'4 workers on tmpfs',18)
     mid(117,128,'No display delay',18)
-    band(264,3,252,158,P,'Urgent arrival','dark')
-    mid(390,75,'Do both queues',20,INK,True)
-    mid(390,102,'contain',20,INK,True)
+    band(264,3,252,158,P,'First dispatch','dark')
+    mid(390,75,'After urgent arrival,',18,INK,True)
+    mid(390,102,'do both queues have',18,INK,True)
     mid(390,129,'waiting tiles?',20,INK,True)
     arrow([(232,85),(263,85)])
-    for y,p,answer,title,sub in ((3,G,'Yes','Include this trial','Compare urgent wait.'),(91,Y,'No','Repeat the trial','Save the run log.')):
+    for y,p,answer,title,sub in ((3,G,'Yes','Include this trial','Compare urgent wait.'),(91,Y,'No','Repeat the batch','Save the run log.')):
         arrow([(516,83),(536,83),(536,y+35),(588,y+35)],p[0])
         mid(562,y+24,answer,17,p[0],True)
         box(589,y,268,70,p[2],p[1])
@@ -424,7 +424,7 @@ def benchmark_gate():
 
 # Chapter 4. All event numbers and measurements refer to the tests in the text.
 def state_transfer():
-    start('13-state-transfer',163,'Choosing the dashboard response')
+    start('14-state-transfer',163,'Choosing the dashboard response')
     band(3,3,232,156,B,'Browser request','light')
     for y,t in [(73,'Service epoch'),(102,'+'),(131,'Last event number')]:
         mid(119,y,t,19,INK,True)
@@ -440,7 +440,7 @@ def state_transfer():
     done()
 
 def access_tests():
-    start('14-access',162,'Direct HTTP requests in the access tests')
+    start('15-access',162,'Direct HTTP requests in the access tests')
     for x,t in [(94,'Caller'),(415,'Requested resource'),(742,'Server response')]:
         mid(x,24,t,19,S[0],True)
     for y,p,name,resource,code in [(38,P,'Bob','Alice’s result or tile','404   Not Found'),(104,Y,'No login','Dashboard state','401   Unauthorized')]:
@@ -452,7 +452,7 @@ def access_tests():
     done()
 
 def retries():
-    start('15-retries',139,'Job 1: two worker exits, two successful retries')
+    start('16-retries',139,'Job 1: two worker exits, two successful retries')
     for x,t in [(81,'Job 1'),(260,'Worker exit'),(420,'Requeue'),(612,'Dispatch'),(797,'Saved')]:
         mid(x,22,t,19,S[0],True)
     for y,label,fail,q,run,save in [(32,'Tile 6',20,21,'92  (attempt 42)',98),(89,'Tile 7',24,25,'94  (attempt 43)',99)]:
@@ -462,7 +462,7 @@ def retries():
     done()
 
 def disk_limits():
-    start('16-disk-limits',190,'Two ways a job can run out of disk space')
+    start('19-disk-limits',190,'Two ways a job can run out of disk space')
     for x,w,p,title,sub in [(3,243,B,'Save all tiles','All writes succeed?'),(329,247,P,'Save final PNG','Final write succeeds?'),(660,197,G,'Publish','Allow download')]:
         box(x,3,w,72,p[2],p[1])
         mid(x+w/2,32,title,20,p[0],True)
@@ -481,7 +481,7 @@ def disk_limits():
     done()
 
 def fifo_faults():
-    start('17-fifo',138,'The final five references in the FIFO experiment')
+    start('21-fifo',138,'The final five references in the FIFO experiment')
     refs=[1,2,3,4,1,2,5,1,2,3,4,5]
     mid(125,22,'Step 7       Queue     Faults',18,S[0],True)
     for j,n in enumerate(refs[7:]):
@@ -510,7 +510,7 @@ def fifo_faults():
     done()
 
 def evidence_checks():
-    start('18-evidence',287,'Comparing the three integration outputs with serial processing')
+    start('22-evidence',287,'Comparing the three integration outputs with serial processing')
     band(3,3,183,186,B,'Input','light')
     icon(94,78,'image',B[0])
     mid(94,125,'Same image',19,INK,True)
@@ -531,8 +531,124 @@ def evidence_checks():
     mid(430,270,'Also test known inputs and verify that an altered output is detected.',18)
     done()
 
+
+# V7: read the actual records used for each diagram.
+import csv,json,statistics
+EVIDENCE=OUT.parent/'evidence'
+OBS=json.loads((EVIDENCE/'observations.json').read_text())
+
+def addresses():
+    s=OBS['layout']
+    assert (s['blocks'],s['inode_start'],s['bitmap_start'],s['data_start'])==(4096,1,129,130)
+    assert s['inode']==4 and s['file_blocks']==97 and s['checked_physical_pointers']==list(range(133,145))+list(range(146,166))
+    start('05-addresses',559,'How /jobs/1/source reaches its first 97 data blocks')
+    for x,w,p,t,u in [(3,191,S,'Superblock','Block 0'),(204,212,B,'Inode table','Blocks 1–128'),(426,150,Y,'Bitmap','Block 129'),(586,271,G,'Data region','Blocks 130–4,095')]:
+        band(x,3,w,91,p,t,'light')
+        mid(x+w/2,71,u,19,INK,True)
+    arrow([(309,94),(309,116),(129,116),(129,142)],B[0])
+    band(3,143,252,278,B,'Inode 4','dark')
+    mid(129,208,'/jobs/1/source',21,B[0],True)
+    mid(129,236,'395,968 bytes',19)
+    chip(15,255,228,42,B,'12 direct pointers',19)
+    chip(15,310,228,42,P,'Single indirect',19)
+    chip(15,365,228,42,S,'Double indirect: idle',18)
+    band(313,275,221,119,P,'Index block','light')
+    mid(423,341,'85 addresses',20,P[0],True)
+    mid(423,371,'1,024 slots',18)
+    arrow([(243,331),(312,331)],P[0])
+    band(592,143,265,130,G,'First 12 blocks','dark')
+    mid(724,217,'133 through 144',20,G[0],True)
+    mid(724,249,'File blocks 0–11',19)
+    band(592,300,265,121,G,'Next 85 blocks','dark')
+    mid(724,368,'146, 147, 148, …',20,G[0],True)
+    mid(724,398,'File blocks 12–96',19)
+    arrow([(243,276),(282,276),(282,211),(591,211)],B[0])
+    mid(433,194,'Direct lookup',19,B[0],True)
+    arrow([(534,348),(591,348)],P[0])
+    box(3,464,854,90,Y[2],Y[1])
+    mid(430,499,'Allocation check in bitmap block 129',21,Y[0],True)
+    mid(430,533,'Bit 133 = 1       Bit 144 = 1       Bit 146 = 1       Bit 165 = 1',20,INK,True)
+    arrow([(724,421),(724,463)],Y[0],2.3,True)
+    done()
+
+def trace_timing():
+    e=OBS['events']
+    t=[r['elapsed_ms'] for r in e]
+    assert t==[1195,1205,1205,7414,8160]
+    start('17-timing',432,'Job 1, tile 6: the wait before the second dispatch')
+    band(3,3,854,252,S,'Event order')
+    txt(839,29,'Milliseconds from the first logged event',18,S[0],True,'r')
+    for j,(x,p,title,subtitle) in enumerate([(90,B,'Dispatch','Attempt 8'),(259,R,'Exit','PID 2569392'),(430,Y,'Requeue','Normal priority'),(601,P,'Dispatch','Attempt 42'),(770,G,'Commit','One result')]):
+        r=e[j]
+        if j:arrow([(x-150,110),(x-24,110)],S[0],2.5)
+        mid(x,69,f"{t[j]:,} ms",21,p[0],True)
+        circle(x,110,22,p[0]);mid(x,117,str(r['seq']),20,W,True)
+        mid(x,161,title,20,p[0],True)
+        mid(x,189,subtitle,18,INK)
+    mid(430,232,'Events 20 and 21 share a timestamp. The event numbers give their order.',18,S[0],True)
+    band(3,275,854,153,P,'Elapsed time')
+    txt(838,301,'6,965 ms from dispatch to commit',18,P[0],True,'r')
+    parts=[(t[1]-t[0],R),(t[3]-t[2],Y),(t[4]-t[3],G)]
+    startx=23
+    for n,p in parts:
+        w=814*n/(t[-1]-t[0])
+        box(startx,329,w,32,p[1],r=0)
+        startx+=w
+    for x,p,title in [(23,R,'To exit   10 ms'),(260,Y,'Queued   6,209 ms'),(558,G,'To commit   746 ms')]:
+        box(x,385,16,16,p[1],r=3)
+        txt(x+24,400,title,19,p[0],True)
+    done()
+
+def release():
+    records=list(csv.DictReader((EVIDENCE/'recycle.csv').read_text().splitlines()))
+    assert [int(r['free_blocks']) for r in records]==[3964,3806,3964,3806,3806,3964]
+    start('18-reuse',247,'What changes when the first file is added to an empty directory')
+    for x,w,p,title,text in [(3,266,B,'File contents','156 payload blocks'),(298,264,P,'Indirect index','1 block for 144 pointers'),(591,266,Y,'Directory entry','1 directory block')]:
+        band(x,3,w,92,p,title,'light')
+        mid(x+w/2,72,text,19,INK,True,w-14)
+        path([(x+w/2,95),(x+w/2,117),(430,117)],S[0],2.3)
+    arrow([(430,117),(430,143)],S[0])
+    box(3,144,854,99,G[2],G[1])
+    mid(430,181,'158 blocks returned when the last file is removed',22,G[0],True)
+    mid(430,217,'The file inode is free again. The directory itself still exists.',19,INK)
+    done()
+
+def policy_panel():
+    rows=list(csv.DictReader((EVIDENCE/'trials.csv').read_text().splitlines()))
+    names=['Priority','FIFO','SJF','SRTF','RR','MLFQ']
+    metrics=['high_dispatch_wait_ms','normal_turnaround_ms','secondary_turnaround_ms','average_turnaround_ms']
+    start('20-policies',554,'Six policies, three measured runs each')
+    band(3,3,337,545,B,'A    Urgent wait (ms)','dark')
+    band(355,3,502,545,P,'B    Turnaround (ms)','dark')
+    mid(171,67,'Median to first dispatch',18,B[0],True)
+    for x,p,label in [(374,B,'Large normal'),(556,G,'Small normal'),(731,P,'Mean')]:
+        box(x,52,15,15,p[1],r=2);txt(x+22,66,label,18,p[0],True)
+    for x,w,maximum,ticks in [(99,206,400,[0,100,200,300,400]),(383,413,650,[0,150,300,450,600])]:
+        for n in ticks:
+            z=x+n*w/maximum
+            path([(z,111),(z,527)],S[1] if not n else S[3],1.5)
+            mid(z,101,str(n),17,S[0])
+    for i,name in enumerate(names):
+        group=[r for r in rows if r['policy']==name.lower()]
+        assert len(group)==3
+        wait,large,small,mean=[statistics.median(float(r[k]) for r in group) for k in metrics]
+        y=146+i*68
+        if i:
+            for a,b in [(16,327),(366,846)]:path([(a,y-34),(b,y-34)],S[3],1)
+        txt(89,y+6,name,19,INK,True,'r',81)
+        w=wait*206/400
+        box(99,y-11,w,22,Y[1],r=0)
+        txt(105+w,y+6,str(int(wait)),18,Y[0],True)
+        for j,(val,p) in enumerate([(large,B),(small,G),(mean,P)]):
+            yy=y+(j-1)*20
+            w=val*413/650
+            box(383,yy-7,w,14,p[1],r=0)
+            txt(389+w,yy+6,('%d'%val if j!=2 else '%.1f'%val),17,p[0],True)
+    done()
+
 if __name__ == '__main__':
     admission(); halo(); dispatch(); retry()
     recovery(); restore(); cache(); deadlock()
     build_checks(); launch_paths(); demo_lanes(); benchmark_gate()
     state_transfer(); access_tests(); retries(); disk_limits(); fifo_faults(); evidence_checks()
+    addresses(); trace_timing(); release(); policy_panel()

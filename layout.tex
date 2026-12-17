@@ -143,3 +143,9 @@
     {\sffamily\footnotesize\color{Muted}#2\par}%
   \end{minipage}\hfill
   \begin{minipage}[c]{.833\linewidth}#3\end{minipage}\par}
+
+% Clickable cross-references. The report has no contents page.
+\newcommand{\slink}[1]{\hyperlink{subsection.#1}{\textcolor{Ink}{\textbf{#1}}}}
+\DeclareRobustCommand{\src}[1]{\hyperlink{ref-#1}{\textcolor{Ink}{[#1]}}}
+\newcommand{\entry}[2]{\par\noindent\hangindent=2.25em\hangafter=1%
+  \makebox[2.25em][l]{\hypertarget{ref-#1}{\textcolor{Ink}{\textbf{[#1]}}}}#2\par}

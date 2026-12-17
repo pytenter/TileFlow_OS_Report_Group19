@@ -1,0 +1,7 @@
+stage,free_blocks,free_inodes,file_inode,payload_blocks,index_blocks,directory_blocks
+empty,3964,4093,,,,0
+source,3806,4092,3,156,1,1
+deleted,3964,4093,,,,0
+copy,3806,4092,3,156,1,1
+reopened,3806,4092,3,156,1,1
+cleared,3964,4093,,,,0

@@ -9,7 +9,7 @@
 
 Use a Linux host or a Linux virtual machine with a C++17 compiler, POSIX threads, CMake 3.16 or
 newer, OpenCV 4.2 or newer and Python 3. The source package includes cpp-httplib and
-nlohmann/json. The following commands start at the root of 01\_Source\_and\_Run after
+nlohmann/json \src{6}. The following commands start at the root of 01\_Source\_and\_Run after
 extraction on Ubuntu.
 
 \begin{Code}
@@ -23,7 +23,7 @@ cmake --build build -j 2
 
 The build uses two compilation jobs. The service starts its own worker processes in Section 3.2. The last command runs CTest in a subshell, so the next command still starts in the source directory.
 
-\processdiagram{09-build}{Build the executable and check the five test suites before startup.}
+\processdiagram{10-build}{Build the executable and check the five test suites before startup.}
 
 \clearpage
 
@@ -40,14 +40,14 @@ The first start creates an image with the course file system and a jobs director
 same path to test persistence. Keep any companion journal beside the image. Choose a fresh file
 name for a separate experiment. Do not delete an active image or its journal.
 
-\processdiagram{10-launch}{Start with a new or existing disk and connect two browser tabs.}
+\processdiagram{11-launch}{Start with a new or existing disk and connect two browser tabs.}
 
 Open \url{http://127.0.0.1:8080/} in two tabs. Select Alice or Bob in one and Administrator in
 the other. A remote client can use SSH local forwarding to the server’s loopback port. The
 local example enables open role selection. For restricted use, disable that setting and
 configure separate passwords.
 
-\begin{recording}{Choose an account, then use the sample button at the top right of the dashboard.}
+\begin{recording}{Choose Bob for the next exercise. The recording shows Alice’s dashboard \src{10}.}
 \filmshot{.397}{shot-0000}{519bp 153bp 78bp 166bp}{Account selection}{00:00.0}%
 \hfill\filmshot{.584}{shot-0033}{89bp 162bp 91bp 9bp}{Alice’s dashboard}{00:03.3}%
 \end{recording}
@@ -60,7 +60,7 @@ to 256-pixel tiles and no delay. The benchmark sets the delay to zero.
 \begingroup\linespread{1.16}\selectfont\setlength{\parskip}{6pt}
 \subsection{Reproducing the demonstration}
 
-\textbf{Start ordinary work.} Choose the normal sample under Alice. The 1536 × 1152 grayscale
+\textbf{Start ordinary work.} Choose the normal sample under Bob. The 1536 × 1152 grayscale
 job produces 108 tiles at edge 128. Under the administrator account, check that Priority is
 applied, four distinct PIDs have work, and normal tiles are still waiting.
 
@@ -69,16 +69,16 @@ first dispatch after its arrival. Both queues must be nonempty for this observat
 establish a preference. Record the queue lengths, PID and tile. Already dispatched work may
 finish.
 
-\processdiagram{11-demo}{Follow the first dispatch after an urgent arrival from two accounts.}
+\processdiagram{12-demo}{Follow the first dispatch after an urgent arrival from two accounts.}
 
 \textbf{Interrupt an assignment.} Select a busy PID and confirm Stop. Inspect the failed
 attempt, requeue event, new attempt and single commit. A second run can use a terminal signal
 directed only at a confirmed busy worker of this isolated instance. The supplied acceptance
 script exercises both paths automatically.
 
-\textbf{Check the image.} After completion, select Verify and download the PNG. For a job
-submitted with web/demo.png, blur and the original file bytes, save the download as result.png
-and compare it with a serial reference.
+\textbf{Check the image.} Select Verify after completion. For a separate blur test, upload the
+original web/demo.png. The 1025 × 769 image yields 63 tiles at edge 128 and 20 at edge
+256. Download the PNG as result.png and compare it with the serial blur.
 
 \begin{Code}
 ./build/tileflow --serial blur web/demo.png serial.png
@@ -117,15 +117,14 @@ python3 scripts/paging_acceptance.py
 
 \textbf{Scheduling measurements.} Use a Linux tmpfs with sufficient free space for the
 temporary image and run the six policies with four workers and zero presentation delay. A run
-is valid for the arrival comparison only when both queues have waiting work. See the test
-package for the full workload and individual trials.
+is valid for the arrival comparison only when both queues have work immediately before the first dispatch after urgent arrival. See the test package for individual trials.
 
 \begin{Code}
 TMPDIR=/dev/shm python3 scripts/strategy_acceptance.py \
   --repeats 3 --evidence build/results/benchmark.json
 \end{Code}
 
-\processdiagram{12-benchmark}{Check whether the scheduler had a choice between the two queues.}
+\processdiagram{13-benchmark}{Check whether the scheduler had a choice between the two queues.}
 
 \textbf{Offline tools.} Stop the instance using course.img before taking a copy. Both target
 paths must be unused.

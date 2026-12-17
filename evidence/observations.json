@@ -1,0 +1,101 @@
+{
+  "events": [
+    {
+      "seq": 19,
+      "type": "dispatch",
+      "pid": 2569392,
+      "attempt": 8,
+      "elapsed_ms": 1195
+    },
+    {
+      "seq": 20,
+      "type": "worker_exit",
+      "pid": 2569392,
+      "attempt": 8,
+      "elapsed_ms": 1205
+    },
+    {
+      "seq": 21,
+      "type": "requeue",
+      "pid": 2569392,
+      "attempt": 8,
+      "elapsed_ms": 1205
+    },
+    {
+      "seq": 92,
+      "type": "dispatch",
+      "pid": 2569474,
+      "attempt": 42,
+      "elapsed_ms": 7414
+    },
+    {
+      "seq": 98,
+      "type": "commit",
+      "pid": 2569474,
+      "attempt": 42,
+      "elapsed_ms": 8160
+    }
+  ],
+  "attempts": [
+    {
+      "attempt": 8,
+      "end": 1205,
+      "pid": 2569392,
+      "start": 1165,
+      "status": "failed"
+    },
+    {
+      "attempt": 42,
+      "end": 8110,
+      "pid": 2569474,
+      "start": 7369,
+      "status": "done"
+    }
+  ],
+  "layout": {
+    "block_size": 4096,
+    "blocks": 4096,
+    "inode_start": 1,
+    "bitmap_start": 129,
+    "data_start": 130,
+    "buckets_checked": 95,
+    "used_data_blocks": 305,
+    "inode": 4,
+    "file_bytes": 395968,
+    "file_blocks": 97,
+    "checked_physical_pointers": [
+      133,
+      134,
+      135,
+      136,
+      137,
+      138,
+      139,
+      140,
+      141,
+      142,
+      143,
+      144,
+      146,
+      147,
+      148,
+      149,
+      150,
+      151,
+      152,
+      153,
+      154,
+      155,
+      156,
+      157,
+      158,
+      159,
+      160,
+      161,
+      162,
+      163,
+      164,
+      165
+    ]
+  }
+}
